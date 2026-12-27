@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notes</title>
+<meta name="claude:search" content="A minimal keyboard-driven markdown editor styled like an e-ink screen: black on paper with a little grain, Fantasque Sans Mono text, a modeline and minibuffer like Doom Emacs. Open a folder of markdown files, edit them in place, link notes with double brackets and see backlinks and a force-directed graph of the connections. An Obsidian-like note vault, kept small.">
+<link rel="preload" href="fonts/FantasqueSansMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Fantasque Sans Mono, "No Loop K" variant (SIL OFL, see fonts/OFL.txt) */
+@font-face{font-family:'Fantasque NLK';src:url(fonts/FantasqueSansMono-Regular.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Fantasque NLK';src:url(fonts/FantasqueSansMono-Bold.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Fantasque NLK';src:url(fonts/FantasqueSansMono-Italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Fantasque NLK';src:url(fonts/FantasqueSansMono-BoldItalic.woff2) format('woff2');font-weight:700;font-style:italic;font-display:swap}
+.katex{font-size:1.08em}.math-d{margin:.8em 0;overflow-x:auto;overflow-y:hidden}.math-d .katex-display{margin:0}
+.cm-math{cursor:text}.cm-mathd{display:block;text-align:center;padding:.4em 0;overflow-x:auto}.cm-mathd .katex-display{margin:0}
+.cm-mathraw{color:var(--accent)}.mathsrc{color:var(--mute)}.mathsrc.err{color:#cc241d}
+.katex .katex-mathml{display:none}
+</style>
+<style>
+/* VOICE: quiet tool, e-ink. IDEA: a Doom Emacs frame on paper. PICTURE: the buffer itself.
+   COLOUR: paper and ink only, greys for secondary text, inversion for selection. TYPE: Fantasque Sans Mono everywhere.
+   LAYOUT: thin tree | buffer, modeline + minibuffer at the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#f0ebdf,#1b1a18);--ink:light-dark(#1d1b17,#e2dccd);--mute:light-dark(#7a7364,#8a8273);--faint:light-dark(#d6cfbf,#302e2a);--sel:light-dark(#e2dac8,#35322c);--side:light-dark(#e8e2d3,#1f1e1b);--edge:light-dark(#bbb3a2,#45413a);--code:light-dark(#e8e0cc,#24221f);
+--c-kw:light-dark(#9d0006,#fb4934);--c-str:light-dark(#79740e,#b8bb26);--c-num:light-dark(#8f3f71,#d3869b);--c-com:light-dark(#928374,#928374);--c-fn:light-dark(#076678,#83a598);--c-typ:light-dark(#b57614,#fabd2f);--c-op:light-dark(#af3a03,#fe8019);--c-prop:light-dark(#427b58,#8ec07c)}
+:root{--accent:light-dark(#4d8b31,#a6d189)}
+:root[data-accent=blue]{--accent:light-dark(#2f6fb0,#8caaee)}:root[data-accent=purple]{--accent:light-dark(#7c4dbd,#ca9ee6)}:root[data-accent=orange]{--accent:light-dark(#b85c0c,#ef9f76)}:root[data-accent=red]{--accent:light-dark(#b8372b,#e78284)}:root[data-accent=teal]{--accent:light-dark(#1f7f78,#81c8be)}:root[data-accent=ink]{--accent:var(--ink)}
+:root[data-t=gruvbox]{color-scheme:light;--bg:#fbf1c7;--ink:#3c3836;--mute:#7c6f64;--faint:#d5c4a1;--sel:#ebdbb2;--side:#f2e5bc;--edge:#bdae93;--code:#f2e5bc}
+:root[data-t=gruvbox-dark]{color-scheme:dark;--bg:#282828;--ink:#ebdbb2;--mute:#928374;--faint:#3c3836;--sel:#3c3836;--side:#1d2021;--edge:#504945;--code:#32302f}
+:root[data-t=dracula]{color-scheme:dark;--bg:#282a36;--ink:#f8f8f2;--mute:#6272a4;--faint:#343746;--sel:#44475a;--side:#21222c;--edge:#44475a;--code:#21222c;--c-kw:#ff79c6;--c-str:#f1fa8c;--c-num:#bd93f9;--c-com:#6272a4;--c-fn:#50fa7b;--c-typ:#8be9fd;--c-op:#ff79c6;--c-prop:#ffb86c}
+:root[data-t=catppuccin-mocha]{color-scheme:dark;--bg:#1e1e2e;--ink:#cdd6f4;--mute:#7f849c;--faint:#313244;--sel:#45475a;--side:#181825;--edge:#45475a;--code:#181825;--c-kw:#cba6f7;--c-str:#a6e3a1;--c-num:#fab387;--c-com:#6c7086;--c-fn:#89b4fa;--c-typ:#f9e2af;--c-op:#89dceb;--c-prop:#94e2d5}
+:root[data-t=catppuccin-latte]{color-scheme:light;--bg:#eff1f5;--ink:#4c4f69;--mute:#8c8fa1;--faint:#ccd0da;--sel:#dce0e8;--side:#e6e9ef;--edge:#bcc0cc;--code:#e6e9ef;--c-kw:#8839ef;--c-str:#40a02b;--c-num:#fe640b;--c-com:#9ca0b0;--c-fn:#1e66f5;--c-typ:#df8e1d;--c-op:#04a5e5;--c-prop:#179299}
+:root[data-t=doom-one]{color-scheme:dark;--bg:#282c34;--ink:#bbc2cf;--mute:#5b6268;--faint:#3f444a;--sel:#42444a;--side:#21242b;--edge:#3f444a;--code:#21242b;--c-kw:#51afef;--c-str:#98be65;--c-num:#da8548;--c-com:#5b6268;--c-fn:#c678dd;--c-typ:#ecbe7b;--c-op:#51afef;--c-prop:#dcaeea}
+:root[data-t=doom-dracula]{color-scheme:dark;--bg:#282a36;--ink:#f8f8f2;--mute:#6272a4;--faint:#373844;--sel:#44475a;--side:#1e2029;--edge:#565761;--code:#252731;--c-kw:#ff79c6;--c-str:#f1fa8c;--c-num:#bd93f9;--c-com:#6272a4;--c-fn:#50fa7b;--c-typ:#bd93f9;--c-op:#bd93f9;--c-prop:#ffc9e8}
+:root[data-t=doom-dracula] .ml{background:#222430}:root[data-t=doom-dracula] .th,:root[data-t=doom-dracula] .prev h1,:root[data-t=doom-dracula] .prev h2,:root[data-t=doom-dracula] .prev h3,:root[data-t=doom-dracula] .prev h4{color:#ff5555}:root[data-t=doom-dracula] .cm-gutters{color:#6272a4}:root[data-t=doom-dracula] .ml-v{color:#ff79c6}
+:root[data-t=doom-one-light]{color-scheme:light;--bg:#fafafa;--ink:#383a42;--mute:#9ca0a4;--faint:#dfdfdf;--sel:#e5e5e6;--side:#f0f0f0;--edge:#c6c7c7;--code:#f0f0f0;--c-kw:#e45649;--c-str:#50a14f;--c-num:#da8548;--c-com:#9ca0a4;--c-fn:#a626a4;--c-typ:#986801;--c-op:#4078f2;--c-prop:#b751b6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.55 'Fantasque NLK',ui-monospace,monospace;font-feature-settings:"calt","liga";overflow:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:var(--grain,.11);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root[data-t=light]{color-scheme:light}:root[data-t=dark]{color-scheme:dark}
+:root.dk body::after{mix-blend-mode:screen;filter:invert(1);opacity:calc(var(--grain,.11)*.7)}
+::selection{background:var(--sel)}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0}
+button{cursor:pointer}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+:focus-visible{outline:1px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.frame{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:100%}
+.mb:not(.center){display:none!important}
+/* callout colours per theme */
+:root{--co-blue:light-dark(#076678,#83a598);--co-aqua:light-dark(#427b58,#8ec07c);--co-green:light-dark(#79740e,#b8bb26);--co-yellow:light-dark(#b57614,#fabd2f);--co-orange:light-dark(#af3a03,#fe8019);--co-red:light-dark(#9d0006,#fb4934);--co-purple:light-dark(#8f3f71,#d3869b);--co-grey:light-dark(#7c6f64,#a89984)}
+:root[data-t=gruvbox]{--co-blue:#076678;--co-aqua:#427b58;--co-green:#79740e;--co-yellow:#b57614;--co-orange:#af3a03;--co-red:#9d0006;--co-purple:#8f3f71;--co-grey:#7c6f64}
+:root[data-t=gruvbox-dark]{--co-blue:#83a598;--co-aqua:#8ec07c;--co-green:#b8bb26;--co-yellow:#fabd2f;--co-orange:#fe8019;--co-red:#fb4934;--co-purple:#d3869b;--co-grey:#a89984}
+:root[data-t=dracula]{--co-blue:#8be9fd;--co-aqua:#8be9fd;--co-green:#50fa7b;--co-yellow:#f1fa8c;--co-orange:#ffb86c;--co-red:#ff5555;--co-purple:#ff79c6;--co-grey:#6272a4}
+:root[data-t=doom-dracula]{--co-blue:#61bfff;--co-aqua:#8be9fd;--co-green:#50fa7b;--co-yellow:#f1fa8c;--co-orange:#ffb86c;--co-red:#ff5555;--co-purple:#bd93f9;--co-grey:#6272a4}
+:root[data-t=catppuccin-mocha]{--co-blue:#89b4fa;--co-aqua:#94e2d5;--co-green:#a6e3a1;--co-yellow:#f9e2af;--co-orange:#fab387;--co-red:#f38ba8;--co-purple:#cba6f7;--co-grey:#9399b2}
+:root[data-t=catppuccin-latte]{--co-blue:#1e66f5;--co-aqua:#179299;--co-green:#40a02b;--co-yellow:#df8e1d;--co-orange:#fe640b;--co-red:#d20f39;--co-purple:#8839ef;--co-grey:#7c7f93}
+:root[data-t=doom-one]{--co-blue:#51afef;--co-aqua:#46d9ff;--co-green:#98be65;--co-yellow:#ecbe7b;--co-orange:#da8548;--co-red:#ff6c6b;--co-purple:#c678dd;--co-grey:#5b6268}
+:root[data-t=doom-one-light]{--co-blue:#4078f2;--co-aqua:#0184bc;--co-green:#50a14f;--co-yellow:#986801;--co-orange:#da8548;--co-red:#e45649;--co-purple:#a626a4;--co-grey:#9ca0a4}
+.tree,.ml,.set,.mb,.dash ul,.dash .t,.dash-hi{zoom:var(--uiz,1)}
+.codefile .cm-content,.codefile .cm-gutters{font-size:var(--codefs,14px)!important}.cm-cb{font-size:var(--codefs,14px)}.prev pre,.prev pre code{font-size:var(--codefs,14px)}
+:root[data-font] .cm-h1,:root[data-font] .cm-h2,:root[data-font] .cm-h3,:root[data-font] .cm-h4,:root[data-font] .cm-h5,:root[data-font] .cm-h6,:root[data-font] .prev h1,:root[data-font] .prev h2,:root[data-font] .prev h3,:root[data-font] .prev h4,:root[data-font] .prev h5,:root[data-font] .prev h6{font-family:var(--mono)!important}   /* headings always use the interface font */
+/* … and the app-wide note size: a per-note size (alt-f, alt-. / alt-,) changes the body text only */
+.cm-h1{font-size:calc(var(--fs0,14px)*1.55)!important}.cm-h2{font-size:calc(var(--fs0,14px)*1.32)!important}.cm-h3{font-size:calc(var(--fs0,14px)*1.15)!important}.cm-h4,.cm-h5,.cm-h6{font-size:var(--fs0,14px)!important}
+.prev h1{font-size:calc((var(--fs0,14px) + 1px)*1.5)!important}.prev h2{font-size:calc((var(--fs0,14px) + 1px)*1.3)!important}.prev h3{font-size:calc((var(--fs0,14px) + 1px)*1.12)!important}.prev h4,.prev h5,.prev h6{font-size:calc(var(--fs0,14px) + 1px)!important}
+#printOut{display:none}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#printOut){display:none!important}body::after{display:none!important}
+  #printOut{display:block!important;color-scheme:light;--bg:#fff;--ink:#16140f;--mute:#6b6458;--faint:#ddd6c8;--edge:#bdb5a5;--side:#f6f3ec;--code:#f4f1ea;--sel:#ece6d8;
+    --c-kw:#9d0006;--c-str:#79740e;--c-num:#8f3f71;--c-com:#928374;--c-fn:#076678;--c-typ:#b57614;--c-op:#af3a03;--c-prop:#427b58;
+    --co-blue:#076678;--co-aqua:#427b58;--co-green:#79740e;--co-yellow:#b57614;--co-orange:#af3a03;--co-red:#9d0006;--co-purple:#8f3f71;--co-grey:#7c6f64;
+    color:var(--ink);background:#fff;font-size:11pt;line-height:1.6;max-width:none;padding:0;margin:0}
+  #printOut h1::before,#printOut h2::before,#printOut h3::before{content:none!important}
+  #printOut h1,#printOut h2,#printOut h3,#printOut h4{color:#16140f!important;break-after:avoid}
+  #printOut pre,#printOut blockquote,#printOut .plotwrap,#printOut .plot3d,#printOut .math-d,#printOut table,#printOut img{break-inside:avoid}
+  #printOut a{color:#0b5cad;text-decoration:underline}
+  #printOut .p3-hint{display:none}
+  @page{margin:16mm 15mm}
+}
+/* no visible scrollbars anywhere (scrolling still works with wheel, trackpad, keys) */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important}
+body{font-weight:var(--fw,400)}.cm-editor,.prev,svg.plot{font-weight:var(--fw-md,400)}.codefile .cm-content,.codefile .cm-gutters,.cm-cb,.cm-ic,.tic,pre:not(.dash-art),code{font-weight:var(--fw-code,400)}
+:root[data-font] body,:root[data-font] input,:root[data-font] button,:root[data-font] textarea{font-family:var(--mono)!important}
+:root[data-font] .cm-editor,:root[data-font] .cm-scroller,:root[data-font] .cm-content,:root[data-font] .prev,:root[data-font] svg.plot{font-family:var(--mdf)!important}
+:root[data-font] .codefile .cm-scroller,:root[data-font] .codefile .cm-content,:root[data-font] .codefile .cm-gutters,:root[data-font] .cm-cb,:root[data-font] .cm-ic,:root[data-font] .tic,:root[data-font] pre:not(.dash-art),:root[data-font] code{font-family:var(--codef)!important}
+.ml-msg{color:var(--c-typ);opacity:0;transition:opacity .5s;overflow:hidden;text-overflow:ellipsis;max-width:46%;flex:none}.ml-msg.on{opacity:1}
+.drag{grid-column:1/-1;grid-row:1;height:28px;display:none;align-items:center;justify-content:center;color:var(--mute);font-size:12px;app-region:drag;-webkit-app-region:drag;border-bottom:1px solid var(--faint)}
+.desk .drag{display:flex}
+.tree{grid-column:1;grid-row:2;width:220px;background:var(--side);border-right:1px solid var(--faint);overflow:auto;padding:8px 0 16px;display:flex;flex-direction:column}
+.frame.notree .tree{display:none}
+.tree .h{color:var(--mute);padding:4px 12px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree .row{display:block;width:100%;text-align:left;padding:1px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:22px}
+.tree .row:hover{background:var(--sel)}
+.tree .row.on{background:var(--sel);box-shadow:inset 2px 0 0 var(--accent)}
+.tree .dir{color:var(--mute)}
+.tree>*{flex-shrink:0}
+.tree .bl{margin-top:auto;padding-top:14px}
+.tree .bl .row{color:var(--mute)}.tree .bl .row:hover{color:var(--ink)}
+</style>
+<div class="frame" id="frame">
+<div class="drag" id="drag"></div>
+<nav class="tree" id="tree" aria-label="Files"></nav>
+
+<style>
+.buf{grid-column:2;grid-row:2;position:relative;overflow:hidden;display:flex}
+.panes{flex:1;display:flex;min-width:0;min-height:0}.panes.col{flex-direction:column}
+.pane{flex:1 1 0;display:flex;min-width:0;min-height:0;position:relative;overflow:hidden}
+.panes>.pane+.pane{border-left:1px solid var(--edge)}.panes.col>.pane+.pane{border-left:0;border-top:1px solid var(--edge)}
+.panes.multi>.pane.act{box-shadow:inset 0 1px 0 var(--accent)}
+.pane .pempty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:20px;text-align:center}
+.ed{flex:1;display:flex;min-width:0}
+.ed .ta{flex:1;resize:none;outline:none;padding:18px max(clamp(16px,4vw,48px),calc((100% - var(--mw,84)*1ch)/2)) 45vh;font:var(--fs,14px)/1.75 'Fantasque NLK',ui-monospace,monospace}
+.cm-editor{flex:1;height:100%;font:var(--fs,14px)/1.75 'Fantasque NLK',ui-monospace,monospace;font-feature-settings:"calt","liga"}
+.cm-blk{padding:4px 0;cursor:text;font-family:inherit}.cm-blk table{margin:4px 0}.cm-blk.cm-html{white-space:normal}.cm-blk img{max-width:100%}
+.cm-blk:hover{outline:1px dashed var(--faint);outline-offset:3px}
+.cm-editor.cm-focused{outline:none}
+.cm-scroller{font-family:inherit!important;line-height:1.75}
+.cm-content{flex:0 1 auto!important;width:100%;max-width:calc(var(--mw,84)*1ch + 2*clamp(16px,4vw,48px));margin:0 auto!important;padding:18px clamp(16px,4vw,48px) 45vh!important;caret-color:var(--ink)}
+.cm-cursor{border-left:2px solid var(--ink)!important}
+.cm-selectionBackground,.cm-focused .cm-selectionBackground{background:var(--sel)!important}
+.cm-content ::selection{background:transparent}
+.cm-line{padding:0}
+.cm-h1{font-size:1.55em;font-weight:700;line-height:1.4}.cm-h2{font-size:1.32em;font-weight:700}.cm-h3{font-size:1.15em;font-weight:700}.cm-h4,.cm-h5,.cm-h6{font-weight:700}
+.cm-h1,.cm-h2{padding-top:.4em!important}
+.th{font-weight:700}.tsg{font-weight:700}.tem{font-style:italic}.tsk{text-decoration:line-through;color:var(--mute)}.tm{color:var(--mute)}.tq{color:var(--mute)}
+.tlk{color:var(--mute)}.cm-lk,.cm-lk .tlk{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent);text-underline-offset:3px;text-decoration-thickness:1px}
+.cm-wl{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent);text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}.cm-wl.miss{color:var(--mute);text-decoration-style:dotted}
+.cm-wlraw,.cm-wlraw .tlk,.cm-wlraw .tm{color:color-mix(in srgb,var(--accent) 80%,var(--mute))}.cm-tag .tlk,.cm-tag .tm{color:var(--accent)}.cm-emb{color:var(--mute)}
+.cm-tag{color:var(--accent)}
+.cm-ic{background:var(--code);border-radius:3px;padding:1px 3px;font-size:.92em}
+.cm-cb{background:var(--code);font-size:.92em;padding:0 14px!important}.cm-cbt{border-radius:5px 5px 0 0;padding-top:4px!important}.cm-cbb{border-radius:0 0 5px 5px;padding-bottom:4px!important}.cm-cbf{color:var(--mute)}
+.cm-cbf .tm,.cm-lang{color:var(--mute);font-size:.9em}
+.cm-bq{border-left:2px solid var(--edge);padding-left:14px!important;color:var(--mute)}
+.cm-hr{border-bottom:1px dashed var(--mute);line-height:.9}
+.cm-bul{color:var(--mute);padding-right:.15em}
+.cm-box{display:inline-block;width:1em;height:1em;border:1.5px solid var(--mute);border-radius:3px;vertical-align:-.15em;margin-right:.45em;cursor:pointer;text-align:center;line-height:.9em;font-size:.85em}
+.cm-box.on{background:var(--accent);border-color:var(--accent);color:var(--bg)}.cm-done{color:var(--mute)}
+.cm-img{display:block;margin:6px 0}.cm-img img{max-width:100%;border-radius:4px;display:block}.cm-img.miss{color:var(--mute);font-size:.9em}
+.c-kw{color:var(--c-kw)}.c-str{color:var(--c-str)}.c-num{color:var(--c-num)}.c-com{color:var(--c-com);font-style:italic}.c-fn{color:var(--c-fn)}.c-typ{color:var(--c-typ)}.c-op{color:var(--c-op)}.c-prop{color:var(--c-prop)}.c-def{color:var(--c-fn)}.c-meta{color:var(--c-op)}
+.cm-tooltip{background:var(--bg)!important;border:1px solid var(--faint)!important;box-shadow:0 10px 30px rgba(0,0,0,.18);font:12.5px 'Fantasque NLK',ui-monospace,monospace}
+.cm-tooltip-autocomplete ul li{padding:1px 10px!important}.cm-tooltip-autocomplete ul li[aria-selected]{background:var(--sel)!important;color:var(--ink)!important;box-shadow:inset 2px 0 0 var(--accent)}
+.cm-completionDetail{color:var(--mute);font-style:normal!important;margin-left:1em}
+.cm-panels{background:var(--side)!important;color:var(--ink)!important;border-top:1px solid var(--faint)!important;font:12.5px 'Fantasque NLK',ui-monospace,monospace}
+.cm-panels input,.cm-panels button{font:inherit;color:inherit;border:1px solid var(--faint)!important;background:var(--bg)!important;padding:1px 6px}
+.cm-searchMatch{background:var(--sel)}.cm-searchMatch-selected{background:var(--edge)}
+.cm-gutters{background:transparent!important;border:0!important;color:var(--faint)}
+.cm-lineNumbers .cm-gutterElement{padding:0 14px 0 10px!important;min-width:4ch;font-size:.85em}
+.cm-gutters{padding-left:0!important}
+.cm-lineNumbers .cm-gutterElement{padding-left:16px!important}.codefile .cm-lineNumbers .cm-gutterElement{padding-left:18px!important}
+.cm-lineNumbers .cm-gutterElement{min-width:2ch!important}
+.cm-lineNumbers .cm-gutterElement{font-size:1em!important;font-weight:400;-webkit-text-stroke:.15px currentColor}.cm-gutters{color:var(--c-com)!important}.cm-activeLineGutter{color:var(--accent)!important}.cm-tildes{font-size:1em!important;font-weight:400;-webkit-text-stroke:.15px currentColor}
+.cm-activeLineGutter{box-shadow:inset 3px 0 0 var(--accent)}
+.cm-tildes{position:absolute;left:0;white-space:pre;padding-left:16px;color:var(--c-fn);opacity:.55;pointer-events:none;user-select:none;height:42vh;overflow:hidden;font-size:.85em;z-index:2}.codefile .cm-tildes{padding-left:18px}
+:root[data-caret=block] .cm-cursor{border-left:0!important;width:1ch!important;background:var(--accent);opacity:.55}
+:root[data-caret=underline] .cm-cursor{border-left:0!important;width:1ch!important;border-bottom:2px solid var(--accent)!important}
+.cm-activeLineGutter{background:transparent!important;color:var(--accent)}
+.codefile .cm-activeLine{background:color-mix(in srgb,var(--sel) 55%,transparent)}.codefile .tm{color:var(--c-kw)}
+.src .cm-content,.codefile .cm-content{margin:0!important;max-width:calc(var(--mw,84)*1ch + 40px);padding-left:4px!important}
+.codefile .cm-content{max-width:none}
+.pdfv{overflow:auto;flex:1;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--mute)}
+.pdfv.emb{display:flex;height:560px;max-width:100%;border:1px solid var(--faint);border-radius:6px;margin:6px 0;background:var(--side);padding:10px}
+.pdfv .pg{width:min(100%,900px);background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);flex:none}.pdfv .pg canvas{width:100%;display:block}
+.pdfv .pgn{font-size:12px;color:var(--mute);align-self:center}
+.tree .row.pdf{color:var(--mute)}.tree .row.pdf::after{content:" pdf";font-size:11px;opacity:.7}
+.cm-matchingBracket{background:var(--sel)!important;outline:none}
+.prev{flex:1;overflow:auto;padding:22px clamp(16px,5vw,64px) 45vh;font:calc(var(--fs,14px) + 1px)/1.75 'Fantasque NLK',ui-monospace,monospace}
+.prev>*{max-width:66ch}
+.prev h1,.prev h2,.prev h3{font:700 1em/1.3 'Fantasque NLK',ui-monospace,monospace;margin:1.6em 0 .5em}
+.prev h1{font-size:1.5em}.prev h2{font-size:1.3em}.prev h3{font-size:1.12em}
+.prev h1::before{content:"# ";color:var(--mute)}.prev h2::before{content:"## ";color:var(--mute)}.prev h3::before{content:"### ";color:var(--mute)}
+.prev a{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent);text-underline-offset:3px;text-decoration-thickness:1px}
+.prev a.wl{text-decoration-style:solid;cursor:pointer}.prev a.wl.miss{color:var(--mute);text-decoration-style:dotted}
+.prev code,.prev pre{font:13px/1.6 'Fantasque NLK',ui-monospace,monospace}
+.prev code{background:var(--code);padding:1px 4px;border-radius:3px}
+.prev pre{background:var(--code);padding:10px 14px;border-radius:5px;overflow-x:auto}.prev pre code{background:none;padding:0}
+.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-section,.hljs-link{color:var(--c-kw)}.hljs-string,.hljs-regexp,.hljs-addition{color:var(--c-str)}.hljs-number,.hljs-symbol,.hljs-bullet{color:var(--c-num)}.hljs-comment,.hljs-quote,.hljs-deletion{color:var(--c-com);font-style:italic}.hljs-title,.hljs-title.function_{color:var(--c-fn)}.hljs-type,.hljs-built_in,.hljs-title.class_,.hljs-name{color:var(--c-typ)}.hljs-attr,.hljs-attribute,.hljs-property,.hljs-variable{color:var(--c-prop)}.hljs-meta,.hljs-operator{color:var(--c-op)}
+.prev blockquote{margin:0;padding-left:14px;border-left:1px solid var(--mute);color:var(--mute)}
+.prev table,.cm-blk table{border-collapse:collapse;font:.95em 'Fantasque NLK',ui-monospace,monospace}.prev td,.prev th,.cm-blk td,.cm-blk th{border:1px solid var(--edge);padding:3px 10px}.prev th,.cm-blk th{background:var(--code)}
+.prev hr{border:0;border-top:1px dashed var(--mute)}
+.prev li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}.prev input[type=checkbox]{accent-color:var(--ink);margin-right:.5em}
+.prev .tag{font:12.5px 'Fantasque NLK',ui-monospace,monospace;color:var(--mute)}
+.prev img{max-width:100%;border-radius:4px}.prev .miss{color:var(--mute)}
+.dash{position:absolute;inset:0;display:grid;place-items:center;padding:20px}
+.dash ul{list-style:none;margin:0;padding:0;min-width:min(340px,100%)}
+.dash .t{color:var(--mute);margin-bottom:18px;text-align:center}
+.dash-art{margin:0 auto;width:max-content;max-width:100%;overflow:hidden;font:min(8px,1.05vw)/1 'Cascadia Mono',Consolas,'DejaVu Sans Mono',Menlo,monospace;letter-spacing:0;color:var(--ink);user-select:none}
+.dash-hi{text-align:center;color:color-mix(in srgb,var(--ink) 58%,var(--bg));margin:0 0 26px;font:400 clamp(38px,6.5vw,68px)/1.25 var(--wf,KaiTi,STKaiti,'Kaiti SC','Kaiti TC','楷体','LXGW WenKai',serif)!important;letter-spacing:.06em;cursor:pointer;user-select:none}.dash-hi:empty{display:none}.dash-hi.en{letter-spacing:.01em}
+.dash button{display:flex;justify-content:space-between;gap:24px;width:100%;padding:4px 8px;min-height:30px;align-items:center}
+.dash button:hover{background:var(--sel);color:var(--accent)}
+.dash kbd{font:inherit;color:var(--mute)}.dash button span{color:var(--c-fn)}.dash button:hover kbd{color:var(--mute)}
+.gv{position:absolute;inset:0;background:var(--bg)}
+.gv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.gt{position:absolute;right:12px;top:10px;display:flex;gap:14px;color:var(--mute)}.gt button:hover{color:var(--ink);text-decoration:underline}
+.set{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:min(78vh,760px);background:var(--bg);border:1px solid var(--faint);border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.35),0 0 0 100vmax rgba(0,0,0,.28);overflow:auto;padding:0 6px 18px;z-index:40;font-size:12.5px;scrollbar-width:thin}
+.set .sh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--faint);position:sticky;top:0;background:var(--bg);z-index:1;margin:0 -6px;font-weight:700}.set .sg{text-transform:lowercase;letter-spacing:.04em;border-top:1px solid var(--faint);margin-top:8px}.set .sh+.sg{border-top:0;margin-top:0}.set .sr{border-radius:5px}.set .sh button{color:var(--mute)}
+.set .sg{color:var(--mute);padding:16px 14px 4px}
+.set .sr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:5px 14px;width:100%;text-align:left}
+.set button.sr:hover{background:var(--sel)}
+.set output{color:var(--mute)}
+.set input[type=range]{grid-column:1/-1;width:100%;appearance:none;-webkit-appearance:none;height:16px;background:linear-gradient(var(--edge),var(--edge)) center/100% 1px no-repeat}
+.set input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--accent);border:0}
+.set input[type=range]::-moz-range-thumb{width:10px;height:10px;background:var(--accent);border:0;border-radius:50%}
+.set .seg{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px}.set .seg button{padding:1px 6px}.set .seg button[aria-pressed=true]{background:var(--sel);color:var(--accent)}
+.set .rs{color:var(--mute);margin-top:14px}
+.set .sg small{display:block;font-size:11px;opacity:.8}
+.set .kbd{padding:1px 8px;border:1px solid var(--faint);border-radius:4px;color:var(--mute);min-width:3ch}.set .kbd:hover{color:var(--accent);border-color:var(--accent)}.set .kbd.rec{color:var(--accent);border-color:var(--accent)}
+.gv .k{position:absolute;left:14px;bottom:10px;color:var(--mute);font-size:12px}
+.cm-co{border-left:2px solid var(--co)!important;background:color-mix(in srgb,var(--co) 8%,transparent);color:var(--ink)}
+.cm-cot{padding-top:4px!important}.cm-cob{padding-bottom:4px!important}
+.cm-coh,.cm-cotitle{color:var(--co);font-weight:700}.cm-com{color:var(--co)}
+.cm-co .cm-lk{text-decoration:none}
+.plotwrap{margin:.6em 0;max-width:640px}.cm-plot{padding:4px 0;cursor:text}.cm-plot .plotwrap{margin:0 auto}
+svg.plot{width:100%;height:auto;display:block;font:11px 'Fantasque NLK',ui-monospace,monospace}
+.pl-grid{stroke:var(--edge);stroke-width:.6}.pl-axis{stroke:var(--mute);stroke-width:1}.pl-frame{fill:none;stroke:var(--edge);stroke-width:.8}
+.pl-tick,.pl-lab{fill:var(--mute)}.pl-title{fill:var(--ink);font-weight:700;font-size:13px}.pl-leg,.pl-ptl{fill:var(--ink)}
+.pl-fn{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.pl-area{fill-opacity:.22;stroke:none}
+.plot3d{position:relative;max-width:640px;margin:.6em 0}.cm-plot .plot3d{margin:0 auto}.plot3d canvas{display:block;cursor:grab;touch-action:none}.plot3d canvas:active{cursor:grabbing}
+.p3-hint{text-align:right;margin-top:2px;font-size:10px;color:var(--mute);pointer-events:none;transition:opacity .4s}.plot3d.used .p3-hint{opacity:0}
+.pl-vl{stroke:var(--mute);stroke-dasharray:4 4}.pl-pt{fill:var(--ink)}.pl-err{color:#fb4934;font-size:.85em;margin-top:4px;white-space:pre-wrap}
+.cm-co .tq{color:var(--ink)}.cm-co .cm-wl{color:var(--accent)}.cm-co .cm-cotitle,.cm-co .cm-cotitle *{color:var(--co)}
+.prev blockquote.callout{border-left:2px solid var(--co);background:color-mix(in srgb,var(--co) 8%,transparent);color:var(--ink);padding:6px 14px}
+.prev .co-t{color:var(--co);font-weight:700;margin-bottom:.3em}.prev .co-i{display:inline-block;width:1.1em}
+</style>
+<main class="buf" id="buf">
+  <div class="panes" id="panes"></div>
+  <div class="dash" id="dash" hidden><div><div class="dash-hi" id="dashHi" title="click to change your name"></div><div class="t" id="dashT"></div><ul id="dashL"></ul></div></div>
+  <div class="gv" id="gv" hidden><canvas id="gc"></canvas><div class="gt"><button id="gFit">fit</button><button id="gSet">settings</button></div><div class="k">● note · ○ not written yet · drag / scroll / click · esc to close</div></div>
+  <div class="set" id="set" hidden></div>
+<script>document.addEventListener('mousedown',e=>{const p=document.getElementById('set');if(p&&!p.hidden&&!p.contains(e.target))p.hidden=true},true)</script>
+</main>
+
+<style>
+.ml{grid-column:1/-1;grid-row:3;display:flex;gap:14px;align-items:center;background:var(--side);color:var(--mute);border-top:1px solid var(--faint);padding:0 10px;height:26px;white-space:nowrap;font-size:12.5px}
+.ml-dot{color:var(--c-str);margin-right:10px;font-size:11px}.ml-dot.dirty{color:var(--c-typ)}.ml-dot.idle{color:var(--faint)}
+.ml-n{color:var(--ink);margin-right:12px}.ml-v{color:var(--c-typ)}.ml-d{color:var(--c-fn)}.ml-s{color:var(--mute)}.ml-f{color:var(--ink)}.ml-p{color:var(--ink);margin-left:12px;opacity:.85}
+.ml .r .ml-m{color:var(--c-fn);opacity:1}.ml .ml-g{color:var(--c-str);opacity:1}.ml .ml-g.bad,.ml-ck.bad{color:var(--c-kw)}.ml-ck{color:var(--mute)}.ml-ck.ok{color:var(--c-str)}
+.ml .r{color:var(--ink)}
+.ml .l{overflow:hidden;text-overflow:ellipsis;flex:1}
+.ml .tg{opacity:.8;padding:0 4px;margin-left:-4px}.ml .tg:hover{color:var(--accent);opacity:1;text-decoration:none}
+.tree .h.top{display:flex;justify-content:space-between;gap:8px}.tree .h.top button{color:var(--mute);padding:0 2px}.tree .h.top button:hover{color:var(--accent)}
+.ml button{color:inherit;opacity:.75}.ml button:hover{opacity:1;text-decoration:underline}
+.ml .r{display:flex;gap:14px;opacity:.8}
+.mb{grid-column:1/-1;grid-row:4;position:relative;min-height:24px;display:flex;align-items:center;padding:0 10px;font-size:12.5px}
+.mb .msg{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb label{white-space:nowrap;margin-right:6px}
+.mb input{flex:1;outline:none;height:24px}
+.cands{position:absolute;left:0;right:0;bottom:100%;background:var(--bg);border-top:1px solid var(--faint);list-style:none;margin:0;padding:2px 0;max-height:40vh;overflow:auto;z-index:10}
+.cands li{padding:1px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:16px;white-space:nowrap}
+.cands li span{overflow:hidden;text-overflow:ellipsis}.cands li small{color:var(--mute);font-size:inherit}
+.cands li[aria-selected=true]{background:var(--sel);box-shadow:inset 2px 0 0 var(--accent)}.cands li[aria-selected=true] small{color:var(--mute)}
+.mb.center{position:fixed;left:50%;top:14vh;transform:translateX(-50%);width:min(660px,92vw);background:var(--bg);border:1px solid var(--faint);border-radius:8px;box-shadow:0 22px 60px rgba(0,0,0,.28);z-index:40;padding:0 14px;min-height:46px;font-size:14px}
+.mb.center input{height:46px;font-size:15px}.mb.center label{color:var(--mute)}
+.mb.center:has(.cands:not([hidden])){border-radius:8px 8px 0 0}
+.mb.center .cands{top:100%;bottom:auto;left:-1px;right:-1px;border:1px solid var(--faint);border-top:0;border-radius:0 0 8px 8px;max-height:56vh;box-shadow:0 22px 60px rgba(0,0,0,.28);font-size:13.5px}
+.mb.center .cands li{padding:4px 14px}
+.cands li.rich{display:block}.cands li.rich b{font-weight:700}.cands .snip{display:block;color:var(--mute);font-size:.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cands li[aria-selected=true] .snip{color:var(--mute)}
+.cands mark{background:none;color:var(--accent);font-weight:700}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.12);z-index:39}
+@media(max-width:700px){.tree{position:fixed;top:0;bottom:46px;left:0;z-index:20;box-shadow:4px 0 24px rgba(0,0,0,.2)}.ml .r .opt{display:none}.cm-editor{font-size:15px}}
+</style>
+<footer class="ml" id="ml"><button class="tg" id="mlTree" title="sidebar (ctrl-b)">☰</button><span class="l" id="mlL"></span><span class="ml-msg" id="mlMsg"></span><span class="r" id="mlR"></span></footer>
+<div class="mb" id="mb"><span class="msg" id="msg"></span><label id="mbL" hidden></label><input id="mbI" hidden autocomplete="off" spellcheck="false" aria-label="Minibuffer"><ul class="cands" id="cands" hidden></ul></div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<input type="file" id="dirIn" webkitdirectory multiple hidden>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script type="module">
+const CM=await import('./cm.js').catch(e=>{console.error(e);return null});
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='notes.v2', LINK_RE=/\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|([^\]\n]*))?\]\]/g;
+const key=t=>t.trim().toLowerCase().replace(/\.md$/,'');
+const base=p=>p.split('/').pop().replace(/\.md$/i,'');
+const newId=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const noCode=t=>t.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g,'');
+let store=(()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}})();
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+
+let notes=[], cur=null, mode='edit', desk=null, B=null;   // B = active backend
+const timers={};
+let msgT=0;function msg(t){$('msg').textContent=t;const m=$('mlMsg');if(!m)return;clearTimeout(msgT);m.textContent=t||'';m.title=t||'';m.classList.toggle('on',!!t);
+  if(t)msgT=setTimeout(()=>m.classList.remove('on'),/fail|error|stopped|could not|unreachable|refused/i.test(t)?12000:t.length>60?8000:4500)}   // status updates live in the modeline
+
+/* ================= backends ================= */
+/* Folder on disk (desktop app): edits are written straight to the source files. */
+const FsB={
+  kind:'fs', root:'',
+  abs(p){return this.root.replace(/[\/\\]$/,'')+'/'+p},
+  async open(root){
+    const fs=desk.fs;root=root.replace(/[\/\\]+$/,'')||'/';
+    const real=await fs.realpath(root);const st=await fs.stat(real);if(!st.isDirectory)throw new Error('not a folder');
+    this.root=real;const out=[];
+    const walk=async(dir,rel,d)=>{if(d>8||out.length>3000)return;
+      for(const e of await fs.readdir(dir)){if(e.name.startsWith('.')||/^(node_modules|__pycache__|venv|env|target|build|dist|out|bin|obj|cmake-build-\w+)$/i.test(e.name)&&e.isDirectory)continue;
+        if(e.isDirectory)await walk(dir+'/'+e.name,rel+e.name+'/',d+1);
+        else if(e.isFile&&(/\.(md|markdown)$/i.test(e.name)||CODE_EXT.test(e.name)))out.push(rel+e.name);else if(e.isFile)files.push(rel+e.name)}};
+    const files=[];await walk(real,'',0);this.files=files;
+    const list=[];
+    for(let i=0;i<out.length;i+=16)await Promise.all(out.slice(i,i+16).map(async p=>{try{const body=await fs.readFile(this.abs(p),'utf8');if(CODE_EXT.test(p)&&(body.length>800000||body.includes('\u0000')))return;list.push({id:p,path:p,body,mtime:0})}catch(e){}}));
+    return list;
+  },
+  async write(n){await desk.fs.writeFile(this.abs(n.path),n.body,'utf8');try{n.mtime=(await desk.fs.stat(this.abs(n.path))).mtimeMs}catch(e){}},
+  async create(path,body){const a=this.abs(path);if(await desk.fs.exists(a))throw new Error('already exists');
+    const dir=a.slice(0,a.lastIndexOf('/'));await desk.fs.mkdir(dir,{recursive:true});await desk.fs.writeFile(a,body,'utf8');return{id:path,path,body,mtime:0}},
+  async rename(n,path){const a=this.abs(path);if(await desk.fs.exists(a))throw new Error('already exists');
+    await desk.fs.mkdir(a.slice(0,a.lastIndexOf('/')),{recursive:true});await desk.fs.rename(this.abs(n.path),a);n.path=path;n.id=path},
+  async remove(n){await desk.shell.trashItem(this.abs(n.path))},
+  label(){return this.root.replace(/^\/Users\/[^\/]+|^\/home\/[^\/]+/,'~')}
+};
+/* In-browser vault (no desktop app): kept in this browser and synced to your account. */
+const WebB={
+  kind:'web', col:null, chains:{},
+  async open(){const l=(store.web||[]).map(n=>({...n}));return l},
+  save(){store.web=notes.map(({id,path,body,updated,s})=>({id,path,body,updated,s}));persist()},
+  push(n){if(!this.col)return Promise.resolve();const id=n.id;
+    return this.chains[id]=(this.chains[id]||Promise.resolve()).then(()=>this.col.doc(id).set({path:n.path,body:n.body,updated:n.updated})).then(()=>{n.s=1;this.save()})},
+  async write(n){n.updated=Date.now();this.save();await this.push(n).catch(()=>{})},
+  async create(path,body){const n={id:newId(),path,body,updated:Date.now()};setTimeout(()=>{this.save();this.push(n).catch(()=>{})});return n},
+  async rename(n,path){n.path=path;await this.write(n)},
+  async remove(n){const id=n.id;setTimeout(()=>this.save());if(this.col)this.chains[id]=(this.chains[id]||Promise.resolve()).then(()=>this.col.doc(id).delete()).catch(()=>{})},
+  label(){return 'browser'},
+  async sync(){
+    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const uid=user&&await user.id();if(!db||!uid)return;
+    const col=db.collection('data/users/'+uid);const snap=await col.get();this.col=col;
+    const remote=new Map(snap.docs.map(s=>[s.id,s.data()])),merged=[],push=[];
+    for(const n of notes){const r=remote.get(n.id);remote.delete(n.id);
+      if(!r){if(!n.s){merged.push(n);push.push(n)}}
+      else if((+r.updated||0)>(n.updated||0))merged.push({id:n.id,path:String(r.path||r.title+'.md'),body:String(r.body||''),updated:+r.updated,s:1});
+      else{merged.push(n);if((n.updated||0)>(+r.updated||0))push.push(n);else n.s=1}}
+    for(const[id,r]of remote)merged.push({id,path:String(r.path||(r.title||'untitled')+'.md'),body:String(r.body||''),updated:+r.updated||0,s:1});
+    if(B!==this)return;
+    const cid=cur&&cur.id;notes=merged;this.save();push.forEach(n=>this.push(n).catch(()=>{}));
+    const c=notes.find(n=>n.id===cid);if(c&&!(P&&P.el.contains(document.activeElement)))open(c);else{cur=c||cur;renderTree()}
+  }
+};
+
+/* ================= links ================= */
+function find(t){const k=key(t);return notes.find(n=>key(n.path)===k)||notes.find(n=>key(base(n.path))===k)}
+const isFile=t=>/\.(?!md$|markdown$)[a-z0-9]{2,5}$/i.test(t.trim());
+// code & text files: shown in the tree, opened in the plain editor with syntax colours, kept out of the graph
+const CODE_EXT=/(\.(c|h|cc|cpp|cxx|c\+\+|hpp|hh|hxx|ino|py|pyw|js|mjs|cjs|ts|tsx|jsx|java|kt|kts|rs|go|rb|php|cs|swift|m|mm|lua|r|jl|sh|bash|zsh|fish|ps1|bat|cmd|sql|json|jsonc|yaml|yml|toml|ini|cfg|conf|xml|html|htm|css|scss|sass|less|txt|csv|tsv|tex|bib|v|sv|vhd|vhdl|asm|s|cmake|gradle|dart|scala|hs|ml|ex|exs|clj|el|vim|log|env|gitignore))$|(^|\/)(makefile|dockerfile|cmakelists\.txt)$/i;
+const isCode=n=>!!n&&CODE_EXT.test(n.path);
+function linksOf(n){if(isCode(n))return[];const out=[],b=noCode(n.body);let m;LINK_RE.lastIndex=0;while((m=LINK_RE.exec(b))){if(b[m.index-1]==='!'||isFile(m[1]))continue;out.push(m[1].trim())}return out}
+function graphData(){
+  const nodes=new Map(),links=[],seen=new Set();
+  for(const n of notes)if(!isCode(n))nodes.set(n.id,{id:n.id,label:base(n.path),note:n,deg:0});
+  for(const n of notes)for(const t of linksOf(n)){const m=find(t),b=m?m.id:'?'+key(t);if(b===n.id)continue;
+    if(!nodes.has(b))nodes.set(b,{id:b,label:base(t),ghost:true,deg:0});
+    const k=[n.id,b].sort().join('\u0000');if(seen.has(k))continue;seen.add(k);links.push({a:n.id,b});nodes.get(n.id).deg++;nodes.get(b).deg++}
+  return{nodes:[...nodes.values()],links};
+}
+function backlinks(n){const k1=key(n.path),k2=key(base(n.path)),out=[];
+  for(const o of notes){if(o===n)continue;if(linksOf(o).some(t=>{const k=key(t);return k===k1||k===k2}))out.push(o)}return out}
+
+/* ================= render ================= */
+// LaTeX: $$display$$ and $inline$ (Obsidian rules: no space just inside the $, "$5 and $10" stays text, \$ escapes)
+// ```plot blocks: a tiny, readable graph format (rendered to SVG, no library)
+const PLOT=(()=>{
+  const FN={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,arcsin:Math.asin,arccos:Math.acos,arctan:Math.atan,
+    sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,ln:Math.log,log:Math.log10,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,
+    round:Math.round,sign:Math.sign,sec:x=>1/Math.cos(x),csc:x=>1/Math.sin(x),cot:x=>1/Math.tan(x)};
+  const CONST={pi:Math.PI,e:Math.E,tau:2*Math.PI};
+  const NAMES=[...Object.keys(FN),...Object.keys(CONST),'x','y','t'].sort((a,b)=>b.length-a.length);
+  function lex(s){const t=[];s=s.replace(/π/g,'pi').replace(/·|×/g,'*').replace(/−/g,'-');let i=0;
+    while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue}
+      const n=/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i));if(n&&!(n[2]&&/[a-z]/i.test(s[i+n[0].length]||''))){t.push({k:'n',v:+n[0]});i+=n[0].length;continue}
+      if(/[a-z]/i.test(c)){let w=/^[a-z]+/i.exec(s.slice(i))[0].toLowerCase();i+=w.length;
+        while(w){const m=NAMES.find(nm=>w.startsWith(nm));if(!m)throw new Error('unknown name "'+w+'"');t.push({k:'id',v:m});w=w.slice(m.length)}continue}
+      if('+-*/^(),'.includes(c)){t.push({k:c});i++;continue}throw new Error('unexpected "'+c+'"')}
+    return t}
+  function compile(src,env){const t=lex(src);let p=0;const pk=()=>t[p],eat=k=>{if(!t[p]||t[p].k!==k)throw new Error('expected '+k);return t[p++]};
+    const startsPrimary=x=>x&&(x.k==='n'||x.k==='id'||x.k==='(');
+    function expr(){let a=term();while(pk()&&(pk().k==='+'||pk().k==='-')){const o=t[p++].k,b=term(),l=a;a=o==='+'?(x=>l(x)+b(x)):(x=>l(x)-b(x))}return a}
+    function term(){let a=unary();for(;;){const x=pk();if(x&&(x.k==='*'||x.k==='/')){p++;const b=unary(),l=a;a=x.k==='*'?(v=>l(v)*b(v)):(v=>l(v)/b(v))}
+      else if(startsPrimary(x)){const b=power(),l=a;a=v=>l(v)*b(v)}else return a}}
+    function unary(){if(pk()&&pk().k==='-'){p++;const a=unary();return x=>-a(x)}if(pk()&&pk().k==='+'){p++;return unary()}return power()}
+    function power(){const a=call();if(pk()&&pk().k==='^'){p++;const b=unary();return x=>Math.pow(a(x),b(x))}return a}
+    function call(){const x=pk();if(x&&x.k==='id'&&FN[x.v]){p++;const f=FN[x.v];
+        if(pk()&&pk().k==='^'){p++;const e=unary(),a=call();return v=>Math.pow(f(a(v)),e(v))}   // sin^2 x
+        const a=pk()&&pk().k==='('?primary():power();return v=>f(a(v))}return primary()}
+    function primary(){const x=t[p++];if(!x)throw new Error('incomplete expression');
+      if(x.k==='n')return()=>x.v;if(x.k==='id'){if(x.v==='x')return e=>e.x;if(x.v==='y')return e=>e.y;if(x.v==='t')return e=>e.t;const c=CONST[x.v];return()=>c}
+      if(x.k==='('){const a=expr();eat(')');return a}throw new Error('unexpected '+x.k)}
+    const f=expr();if(p<t.length)throw new Error('unexpected "'+(t[p].v||t[p].k)+'"');return env?f:(v=>f({x:v,y:0,t:v}))}
+  const num=s=>{const f=compile(s);return f(0)};
+  const COL=['#fb4934','#83a598','#b8bb26','#fabd2f','#d3869b','#8ec07c','#fe8019'];
+  function parse(src){const P={fns:[],areas:[],pts:[],vls:[],grid:true,errs:[],x:null,y:null,title:'',xl:'x',yl:'y',pix:false};
+    for(let raw of src.split('\n')){let line=raw.trim();if(!line||line.startsWith('//'))continue;let lab=null;
+      const hm=/\s#\s*(.+)$/.exec(line);if(hm){lab=hm[1].trim();line=line.slice(0,hm.index).trim()}
+      try{let m;
+        if((m=/^(x|y)\s*:\s*(.+?)\s*(?:\.\.|to|,)\s*(.+)$/i.exec(line))){const k=m[1].toLowerCase();P[k]=[num(m[2]),num(m[3])];if(k==='x'&&/pi|π/i.test(m[2]+m[3]))P.pix=true}
+        else if((m=/^title\s*:\s*(.*)$/i.exec(line)))P.title=m[1];
+        else if((m=/^(xlabel|ylabel)\s*:\s*(.*)$/i.exec(line)))P[m[1][0].toLowerCase()+'l']=m[2];
+        else if((m=/^grid\s*:\s*(\w+)/i.exec(line)))P.grid=!/^(off|no|false|0)$/i.test(m[1]);
+        else if((m=/^(?:area|fill)\s*:\s*(.+?)\s*,\s*(.+?)\s*(?:\.\.|to)\s*(.+)$/i.exec(line))){const parts=m[1].split(/\s+and\s+|\s*\|\s*/);
+          P.areas.push({f:compile(parts[0].replace(/^(y|f\(x\))\s*=/,'')),g:parts[1]?compile(parts[1].replace(/^(y|g\(x\))\s*=/,'')):null,a:num(m[2]),b:num(m[3]),lab})}
+        else if((m=/^points?\s*:\s*(.+)$/i.exec(line))){const re=/\(\s*([^,()]+(?:\([^()]*\))?[^,()]*)\s*,\s*([^()]+?(?:\([^()]*\))?[^()]*?)\s*\)\s*([^(]*)/g;let q;
+          while((q=re.exec(m[1])))P.pts.push({x:num(q[1]),y:num(q[2]),lab:q[3].trim()||lab})}
+        else if((m=/^x\s*=\s*(.+)$/i.exec(line)))P.vls.push({x:num(m[1]),lab:lab||line});
+        else{const e=line.replace(/^(?:y|[a-z]\s*\(\s*x\s*\))\s*=\s*/i,'');P.fns.push({f:compile(e),lab:lab||(/=/.test(line)?line:'y = '+line)})}
+      }catch(err){P.errs.push(raw.trim()+'  ← '+err.message)}}
+    return P}
+  function nice(span,n){const r=span/n,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
+  const fmt=v=>{const a=Math.abs(v);if(a<1e-9)return '0';return(a>=1e4||a<1e-3)?v.toExponential(1):+v.toFixed(6)+''};
+  const piFmt=v=>{const k=Math.round(v/(Math.PI/2));if(k===0)return '0';const n=k%2===0?k/2:k,d=k%2===0?'':'/2';return(n===1?'':n===-1?'-':n)+'π'+d};
+  const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function svg(src){const P=parse(src),W=640,H=400,L=46,R=16,T=P.title?30:14,B=34,pw=W-L-R,ph=H-T-B;
+    let[x0,x1]=P.x||[-10,10];if(!(x1>x0))[x0,x1]=[-10,10];
+    const N=700,samp=P.fns.map(F=>{const a=[];for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N;let y;try{y=F.f(x)}catch(e){y=NaN}a.push([x,y])}return a});
+    let y0,y1;if(P.y){[y0,y1]=P.y}else{const v=[];samp.forEach(a=>a.forEach(p=>{if(isFinite(p[1]))v.push(p[1])}));P.pts.forEach(p=>v.push(p.y));
+      if(!v.length){y0=-10;y1=10}else{v.sort((a,b)=>a-b);const q=f=>v[Math.min(v.length-1,Math.max(0,Math.round(f*(v.length-1))))];y0=Math.min(q(.02),0);y1=Math.max(q(.98),0);
+        if(y1-y0<1e-9){y0-=1;y1+=1}const pad=(y1-y0)*.08;y0-=pad;y1+=pad}}
+    const X=x=>L+(x-x0)/(x1-x0)*pw,Y=y=>T+(y1-y)/(y1-y0)*ph,o=[];
+    o.push(`<svg class="plot" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pc${svg.n=(svg.n||0)+1}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs>`);
+    if(P.title)o.push(`<text class="pl-title" x="${W/2}" y="20" text-anchor="middle">${xe(P.title)}</text>`);
+    const xs=P.pix?Math.PI/2*Math.max(1,Math.round(nice(x1-x0,8)/(Math.PI/2))):nice(x1-x0,8),ys=nice(y1-y0,6);
+    const ax=Math.min(Math.max(Y(0),T),T+ph),ay=Math.min(Math.max(X(0),L),L+pw);
+    for(let v=Math.ceil(x0/xs)*xs;v<=x1+1e-9;v+=xs){const px=X(v);if(P.grid)o.push(`<line class="pl-grid" x1="${px}" y1="${T}" x2="${px}" y2="${T+ph}"/>`);
+      if(Math.abs(v)>1e-9||ay!==X(0))o.push(`<text class="pl-tick" x="${px}" y="${Math.min(ax+14,T+ph+14)}" text-anchor="middle">${P.pix?piFmt(v):fmt(v)}</text>`)}
+    for(let v=Math.ceil(y0/ys)*ys;v<=y1+1e-9;v+=ys){const py=Y(v);if(P.grid)o.push(`<line class="pl-grid" x1="${L}" y1="${py}" x2="${L+pw}" y2="${py}"/>`);
+      if(Math.abs(v)>1e-9)o.push(`<text class="pl-tick" x="${Math.max(ay-5,L-5)}" y="${py+4}" text-anchor="end">${fmt(v)}</text>`)}
+    o.push(`<line class="pl-axis" x1="${L}" y1="${ax}" x2="${L+pw}" y2="${ax}"/><line class="pl-axis" x1="${ay}" y1="${T}" x2="${ay}" y2="${T+ph}"/>`);
+    o.push(`<text class="pl-lab" x="${L+pw}" y="${ax-6}" text-anchor="end">${xe(P.xl)}</text><text class="pl-lab" x="${ay+6}" y="${T+12}">${xe(P.yl)}</text>`);
+    const g=[`<g clip-path="url(#pc${svg.n})">`];
+    P.areas.forEach((A,i)=>{const c=COL[i%COL.length],n=200,top=[],bot=[];for(let k=0;k<=n;k++){const x=A.a+(A.b-A.a)*k/n;let u=A.f(x),w=A.g?A.g(x):0;if(!isFinite(u))u=0;if(!isFinite(w))w=0;top.push(X(x)+','+Y(u));bot.unshift(X(x)+','+Y(w))}
+      g.push(`<polygon class="pl-area" fill="${c}" points="${top.concat(bot).join(' ')}"/>`)});
+    samp.forEach((a,i)=>{const c=COL[i%COL.length];let d='',pen=false,prev=null;const big=(y1-y0)*4;
+      for(const[x,y]of a){if(!isFinite(y)||y>y1+big||y<y0-big||(prev!==null&&Math.abs(y-prev)>(y1-y0)*1.5)){pen=false;prev=isFinite(y)?y:null;if(!isFinite(y))continue;if(y>y1+big||y<y0-big)continue}
+        d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true;prev=y}
+      g.push(`<path class="pl-fn" stroke="${c}" d="${d}"/>`)});
+    P.vls.forEach(V=>g.push(`<line class="pl-vl" x1="${X(V.x)}" y1="${T}" x2="${X(V.x)}" y2="${T+ph}"/>`));
+    P.pts.forEach(q=>{g.push(`<circle class="pl-pt" cx="${X(q.x)}" cy="${Y(q.y)}" r="3.5"/>`);if(q.lab)g.push(`<text class="pl-ptl" x="${X(q.x)+7}" y="${Y(q.y)-7}">${xe(q.lab)}</text>`)});
+    g.push('</g>');o.push(g.join(''));
+    const leg=P.fns.map((F,i)=>[COL[i%COL.length],F.lab]).concat(P.areas.filter(A=>A.lab).map((A,i)=>[COL[P.areas.indexOf(A)%COL.length],A.lab]));
+    leg.forEach(([c,lab],i)=>o.push(`<g transform="translate(${L+10},${T+16+i*17})"><rect width="16" height="3" y="-4" fill="${c}"/><text class="pl-leg" x="22" y="0">${xe(lab)}</text></g>`));
+    o.push(`<rect class="pl-frame" x="${L}" y="${T}" width="${pw}" height="${ph}"/></svg>`);
+    if(P.errs.length)o.push('<div class="pl-err">'+P.errs.map(xe).join('<br>')+'</div>');
+    return '<div class="plotwrap">'+o.join('')+'</div>'}
+  return{svg,compile}})();
+
+// ```plot3d blocks: surfaces z = f(x,y), 3D curves, points and vectors on a rotatable canvas
+const PLOT3D=(()=>{
+  const COL=['#83a598','#fb4934','#b8bb26','#fabd2f','#d3869b','#8ec07c','#fe8019'];
+  const RAMP=[[69,133,136],[104,157,106],[184,187,38],[250,189,47],[254,128,25],[251,73,52]];
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const ramp=u=>{u=Math.max(0,Math.min(1,u))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(u)),f=u-i;return RAMP[i].map((c,k)=>c+(RAMP[i+1][k]-c)*f)};
+  const C=s=>PLOT.compile(s,true),num=s=>C(s)({x:0,y:0,t:0});
+  function tuple(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('){d++;if(d===1)continue}if(ch===')'){d--;if(d===0)continue}if(ch===','&&d===1){out.push(cur);cur='';continue}if(d>=1)cur+=ch}out.push(cur);return out.map(x=>x.trim())}
+  function parse(src){const P={surf:[],curves:[],pts:[],vecs:[],errs:[],x:[-5,5],y:[-5,5],z:null,title:'',res:44};
+    for(const raw of src.split('\n')){let line=raw.trim();if(!line||line.startsWith('//'))continue;let lab=null;
+      const hm=/\s#\s*(.+)$/.exec(line);if(hm){lab=hm[1].trim();line=line.slice(0,hm.index).trim()}
+      try{let m;
+        if((m=/^(x|y|z)\s*:\s*(.+?)\s*(?:\.\.|to)\s*(.+)$/i.exec(line)))P[m[1].toLowerCase()]=[num(m[2]),num(m[3])];
+        else if((m=/^title\s*:\s*(.*)$/i.exec(line)))P.title=m[1];
+        else if((m=/^res(?:olution)?\s*:\s*(\d+)/i.exec(line)))P.res=Math.max(8,Math.min(90,+m[1]));
+        else if((m=/^curve\s*:\s*(\(.*\))\s*,\s*(.+?)\s*(?:\.\.|to)\s*(.+)$/i.exec(line))){const f=tuple(m[1]).map(C);if(f.length!==3)throw new Error('curve needs (x(t), y(t), z(t))');P.curves.push({f,a:num(m[2]),b:num(m[3]),lab:lab||'curve'})}
+        else if((m=/^points?\s*:\s*(.+)$/i.exec(line))){const re=/(\((?:[^()]|\([^()]*\))*\))\s*([^(]*)/g;let q;while((q=re.exec(m[1]))){const v=tuple(q[1]).map(num);if(v.length!==3)throw new Error('point needs (x, y, z)');P.pts.push({v,lab:q[2].trim()})}}
+        else if((m=/^vectors?\s*:\s*(.+)$/i.exec(line))){const re=/(\((?:[^()]|\([^()]*\))*\))\s*([^(]*)/g;let q;while((q=re.exec(m[1]))){const v=tuple(q[1]).map(num);if(v.length!==3)throw new Error('vector needs (x, y, z)');P.vecs.push({v,lab:q[2].trim()})}}
+        else{const e=line.replace(/^(?:z|[a-z]\s*\(\s*x\s*,\s*y\s*\))\s*=\s*/i,'');P.surf.push({f:C(e),lab:lab||(/=/.test(line)?line:'z = '+line)})}
+      }catch(err){P.errs.push(raw.trim()+'  ← '+err.message)}}
+    return P}
+  const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function html(src){const P=parse(src);return `<div class="plot3d" data-src="${esc2(encodeURIComponent(src))}"><canvas></canvas><div class="p3-hint">drag to rotate · scroll to zoom · double-click to reset</div></div>`+(P.errs.length?'<div class="pl-err">'+P.errs.map(esc2).join('<br>')+'</div>':'')}
+  const fmt=v=>{const a=Math.abs(v);return a<1e-9?'0':(a>=1e4||a<1e-2)?v.toExponential(1):+v.toFixed(2)+''};
+  function mount(el){if(el.dataset.on)return;el.dataset.on=1;const P=parse(decodeURIComponent(el.dataset.src)),cv=el.querySelector('canvas'),g=cv.getContext('2d');
+    const[x0,x1]=P.x,[y0,y1]=P.y,N=P.res;
+    // sample surfaces once
+    const zs=[];const grids=P.surf.map(S=>{const G=[];for(let i=0;i<=N;i++){const row=[];for(let j=0;j<=N;j++){const x=x0+(x1-x0)*i/N,y=y0+(y1-y0)*j/N;let z;try{z=S.f({x,y,t:0})}catch(e){z=NaN}row.push(z);if(isFinite(z))zs.push(z)}G.push(row)}return G});
+    const cs=P.curves.map(K=>{const a=[];for(let k=0;k<=400;k++){const t=K.a+(K.b-K.a)*k/400,e={x:0,y:0,t};a.push(K.f.map(f=>f(e)))}a.forEach(p=>isFinite(p[2])&&zs.push(p[2]));return a});
+    P.pts.forEach(p=>zs.push(p.v[2]));P.vecs.forEach(p=>zs.push(p.v[2],0));
+    let z0,z1;if(P.z)[z0,z1]=P.z;else if(zs.length){zs.sort((a,b)=>a-b);const q=f=>zs[Math.round(f*(zs.length-1))];const spread=q(.95)-q(.05);if(q(1)-q(0)<=12*spread+1e-9){z0=q(0);z1=q(1)}else{z0=q(.02);z1=q(.98)}if(z1-z0<1e-9){z0-=1;z1+=1}}else{z0=-1;z1=1}
+    const nx=x=>(x-x0)/(x1-x0)*2-1,ny=y=>(y-y0)/(y1-y0)*2-1,nz=z=>((z-z0)/(z1-z0)*2-1)*.75;
+    // surface polygons, built once. A grid cell whose corners are only partly defined (e.g. sqrt(1-x^2-y^2)
+    // near the rim) is clipped to the exact boundary: each edge between a defined and an undefined corner is
+    // bisected to find where the function stops existing, so rims are smooth instead of saw-toothed.
+    const POLYS=[];
+    P.surf.forEach((S,si)=>{const G=grids[si],base=grids.length>1?hex(COL[si%COL.length]):null,ev=(x,y)=>{try{return S.f({x,y,t:0})}catch(e){return NaN}};
+      const gx=i=>x0+(x1-x0)*i/N,gy=j=>y0+(y1-y0)*j/N;
+      for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+        const c=[[gx(i),gy(j),G[i][j]],[gx(i+1),gy(j),G[i+1][j]],[gx(i+1),gy(j+1),G[i+1][j+1]],[gx(i),gy(j+1),G[i][j+1]]];
+        const ok=c.map(p=>isFinite(p[2]));if(!ok.some(Boolean))continue;
+        let poly=c;
+        if(!ok.every(Boolean)){poly=[];
+          for(let k=0;k<4;k++){const A=c[k],B=c[(k+1)%4];if(ok[k])poly.push(A);
+            if(ok[k]!==ok[(k+1)%4]){let d=ok[k]?A:B,u=ok[k]?B:A,dz=d[2];
+              for(let it=0;it<14;it++){const mx=(d[0]+u[0])/2,my=(d[1]+u[1])/2,mz=ev(mx,my);if(isFinite(mz)){d=[mx,my];dz=mz}else u=[mx,my]}
+              poly.push([d[0],d[1],dz])}}
+          if(poly.length<3)continue}
+        const w=poly.map(p=>[nx(p[0]),ny(p[1]),nz(Math.max(z0,Math.min(z1,p[2])))]);
+        // normal from the polygon (Newell's method) for shading
+        let n=[0,0,0];for(let k=0;k<w.length;k++){const a=w[k],b=w[(k+1)%w.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1])}
+        const nl=Math.hypot(...n)||1;n=n.map(v=>v/nl);
+        const zm=poly.reduce((s,p)=>s+p[2],0)/poly.length;
+        POLYS.push({w,n,col:base||ramp((zm-z0)/(z1-z0))})}});
+    let ZB=null,OFF=null,OG=null,IMG=null,ZS=1,drag=null;
+    const V={yaw:-.7,pitch:.55,zoom:1},V0={...V};
+    const css=()=>{const probe=document.createElement('span');el.appendChild(probe);const rd=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+      const r={ink:rd('--ink'),mute:rd('--mute'),edge:rd('--edge')};probe.remove();return r};
+    function draw(){const W=el.clientWidth||600,H=Math.round(Math.min(440,W*.7)),dpr=window.devicePixelRatio||1;
+      if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px'}
+      g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const T=css();
+      const cy=Math.cos(V.yaw),sy=Math.sin(V.yaw),cp=Math.cos(V.pitch),sp=Math.sin(V.pitch),sc=Math.min(W,H)*.29*V.zoom,ox=W/2,oy=H/2+(P.title?6:-4);
+      const pr=(X,Y,Z)=>{const a=X*cy-Y*sy,b=X*sy+Y*cy;const d=b*cp+Z*sp,u=-b*sp+Z*cp;const k=1/(1-d*.18);return[ox+a*sc*k,oy-u*sc*k,-d]};
+      // back edges: the floor corner farthest from the viewer, its two floor edges and its vertical edge
+      g.lineWidth=1;g.strokeStyle=T.edge;g.font="11px 'Fantasque NLK',ui-monospace,monospace";
+      let fx=1,fy=1,best=-1e9;for(const X of[-1,1])for(const Y of[-1,1]){const d=pr(X,Y,-.75)[2];if(d>best){best=d;fx=X;fy=Y}}
+      const ln3=(A,B)=>{const p=pr(...A),q=pr(...B);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])};
+      g.beginPath();ln3([fx,fy,-.75],[-fx,fy,-.75]);ln3([fx,fy,-.75],[fx,-fy,-.75]);ln3([fx,fy,-.75],[fx,fy,.75]);ln3([fx,fy,.75],[-fx,fy,.75]);ln3([fx,fy,.75],[fx,-fy,.75]);g.stroke();
+      // floor grid
+      g.globalAlpha=.6;g.beginPath();for(let k=0;k<=8;k++){const s=-1+k/4;let p=pr(s,-1,-.75),q=pr(s,1,-.75);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);p=pr(-1,s,-.75);q=pr(1,s,-.75);g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.stroke();g.globalAlpha=1;
+      // surfaces: painter's algorithm
+      const L=[.35,-.45,.82],Q=[];
+      // surfaces: software z-buffer (each pixel keeps whatever is nearest), so surfaces that meet or cross never
+      // fight over draw order. Rendered supersampled for smooth edges, at lower resolution while dragging.
+      const rs=Math.min(3,dpr*(drag?1:2)),RW=Math.max(1,W*rs|0),RH=Math.max(1,H*rs|0);
+      if(!ZB||ZB.length!==RW*RH){ZB=new Float32Array(RW*RH);OFF=document.createElement('canvas');OFF.width=RW;OFF.height=RH;OG=OFF.getContext('2d');IMG=OG.createImageData(RW,RH)}
+      ZB.fill(Infinity);const D=IMG.data;D.fill(0);ZS=rs;
+      const tri=(A,B,Cc,col,ec,eA,eB,eC)=>{   // eA: edge B-C is a real polygon edge, eB: C-A, eC: A-B
+        const ar=(B[0]-A[0])*(Cc[1]-A[1])-(B[1]-A[1])*(Cc[0]-A[0]);if(Math.abs(ar)<1e-9)return;
+        const lA=Math.hypot(Cc[0]-B[0],Cc[1]-B[1]),lB=Math.hypot(A[0]-Cc[0],A[1]-Cc[1]),lC=Math.hypot(B[0]-A[0],B[1]-A[1]);
+        const hA=Math.abs(ar)/lA,hB=Math.abs(ar)/lB,hC=Math.abs(ar)/lC,lw=.45*rs;
+        const mnx=Math.max(0,Math.floor(Math.min(A[0],B[0],Cc[0]))),mxx=Math.min(RW-1,Math.ceil(Math.max(A[0],B[0],Cc[0])));
+        const mny=Math.max(0,Math.floor(Math.min(A[1],B[1],Cc[1]))),mxy=Math.min(RH-1,Math.ceil(Math.max(A[1],B[1],Cc[1])));
+        for(let y=mny;y<=mxy;y++){const py=y+.5;for(let x=mnx;x<=mxx;x++){const px=x+.5;
+          const w0=((B[0]-px)*(Cc[1]-py)-(B[1]-py)*(Cc[0]-px))/ar,w1=((Cc[0]-px)*(A[1]-py)-(Cc[1]-py)*(A[0]-px))/ar,w2=1-w0-w1;
+          if(w0<-1e-7||w1<-1e-7||w2<-1e-7)continue;
+          const z=w0*A[2]+w1*B[2]+w2*Cc[2],k=y*RW+x;if(z>=ZB[k])continue;ZB[k]=z;
+          const onEdge=(eA&&w0*hA<lw)||(eB&&w1*hB<lw)||(eC&&w2*hC<lw),c=onEdge?ec:col,o=k*4;
+          D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}};
+      for(const Pp of POLYS){const sh=.55+.45*Math.abs(Pp.n[0]*L[0]+Pp.n[1]*L[1]+Pp.n[2]*L[2]);
+        const pp=Pp.w.map(p=>{const q=pr(...p);return[q[0]*rs,q[1]*rs,q[2]]}),col=Pp.col.map(c=>Math.round(c*sh)),ec=col.map(c=>c*.8|0),n=pp.length;
+        for(let k=1;k<n-1;k++)tri(pp[0],pp[k],pp[k+1],col,ec,true,k+1===n-1,k===1)}
+      OG.putImageData(IMG,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(OFF,0,0,W,H);
+      // lines and points are hidden where a surface is in front of them
+      const vis=q=>{const x=q[0]*ZS|0,y=q[1]*ZS|0;if(x<0||y<0||x>=RW||y>=RH)return true;return q[2]<=ZB[y*RW+x]+.03};
+      // curves, vectors, points
+      const W3=p=>pr(nx(p[0]),ny(p[1]),nz(p[2]));
+      cs.forEach((a,i)=>{g.strokeStyle=COL[(i+grids.length)%COL.length];g.lineWidth=2.2;g.lineJoin=g.lineCap='round';g.beginPath();let prev=null;for(const p of a){if(p.some(v=>!isFinite(v))){prev=null;continue}const q=W3(p);if(prev){const m=[(prev[0]+q[0])/2,(prev[1]+q[1])/2,(prev[2]+q[2])/2];if(vis(m)){g.moveTo(prev[0],prev[1]);g.lineTo(q[0],q[1])}}prev=q}g.stroke()});
+      P.vecs.forEach((v,i)=>{const a=W3([0,0,0]),b=W3(v.v),c=COL[(i+grids.length+cs.length)%COL.length];g.strokeStyle=g.fillStyle=c;g.lineWidth=2.2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
+        const an=Math.atan2(b[1]-a[1],b[0]-a[0]);g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]-10*Math.cos(an-.4),b[1]-10*Math.sin(an-.4));g.lineTo(b[0]-10*Math.cos(an+.4),b[1]-10*Math.sin(an+.4));g.fill();
+        if(v.lab){g.fillStyle=T.ink;g.fillText(v.lab,b[0]+6,b[1]-6)}});
+      P.pts.forEach(p=>{const q=W3(p.v);g.fillStyle=T.ink;g.globalAlpha=vis(q)?1:.3;g.beginPath();g.arc(q[0],q[1],3.5,0,7);g.fill();if(p.lab)g.fillText(p.lab,q[0]+7,q[1]-7);g.globalAlpha=1});
+      // axis labels on the edges nearest the viewer, z on the back vertical edge
+      g.fillStyle=T.mute;const lab=(t,p)=>{const q=pr(...p);g.fillText(t,q[0]-g.measureText(t).width/2,q[1]+4)};
+      const ey=-fy*1.16,ex=-fx*1.16;
+      lab('x',[0,-fy*1.3,-.75]);lab(fmt(x0),[-1,ey,-.75]);lab(fmt(x1),[1,ey,-.75]);
+      lab('y',[-fx*1.3,0,-.75]);lab(fmt(y0),[ex,-1,-.75]);lab(fmt(y1),[ex,1,-.75]);
+      lab('z',[fx*1.1,fy*1.1,0]);lab(fmt(z0),[fx*1.1,fy*1.1,-.75]);lab(fmt(z1),[fx*1.1,fy*1.1,.75]);
+      let ly=16;if(P.title){g.fillStyle=T.ink;g.font="700 13px 'Fantasque NLK',ui-monospace,monospace";g.fillText(P.title,W/2-g.measureText(P.title).width/2,16);ly=34;g.font="11px 'Fantasque NLK',ui-monospace,monospace"}
+      const leg=P.surf.map((s,i)=>[grids.length>1?COL[i%COL.length]:'ramp',s.lab]).concat(P.curves.map((c,i)=>[COL[(i+grids.length)%COL.length],c.lab]));
+      leg.forEach(([c,t],i)=>{const y=ly+i*16;if(c==='ramp'){const gr=g.createLinearGradient(10,0,26,0);RAMP.forEach((r,k)=>gr.addColorStop(k/(RAMP.length-1),`rgb(${r})`));g.fillStyle=gr}else g.fillStyle=c;g.fillRect(10,y-4,16,4);g.fillStyle=T.ink;g.fillText(t,32,y)})}
+    let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+    cv.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);el.classList.add('used')});
+    cv.addEventListener('mousedown',e=>e.stopPropagation());
+    cv.addEventListener('pointermove',e=>{if(!drag)return;V.yaw-=(e.clientX-drag[0])*.008;V.pitch=Math.max(-1.45,Math.min(1.45,V.pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];req()});
+    cv.addEventListener('pointerup',()=>{drag=null;req()});
+    cv.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();V.zoom=Math.max(.4,Math.min(4,V.zoom*Math.exp(-e.deltaY*.0015)));req()},{passive:false});
+    cv.addEventListener('dblclick',e=>{e.stopPropagation();Object.assign(V,V0);req()});
+    new ResizeObserver(req).observe(el);draw()}
+  return{html,mount}})();
+
+// Obsidian callouts:  > [!type] Title   (types and aliases as in Obsidian, gruvbox colours)
+const CO_T={note:['var(--co-blue)','✎'],info:['var(--co-blue)','ℹ'],todo:['var(--co-blue)','☐'],abstract:['var(--co-aqua)','≡'],summary:['var(--co-aqua)','≡'],tldr:['var(--co-aqua)','≡'],
+  tip:['var(--co-aqua)','✦'],hint:['var(--co-aqua)','✦'],important:['var(--co-aqua)','✦'],success:['var(--co-green)','✓'],check:['var(--co-green)','✓'],done:['var(--co-green)','✓'],
+  question:['var(--co-yellow)','?'],help:['var(--co-yellow)','?'],faq:['var(--co-yellow)','?'],warning:['var(--co-orange)','!'],caution:['var(--co-orange)','!'],attention:['var(--co-orange)','!'],
+  failure:['var(--co-red)','✗'],fail:['var(--co-red)','✗'],missing:['var(--co-red)','✗'],danger:['var(--co-red)','⚡'],error:['var(--co-red)','⚡'],bug:['var(--co-red)','✱'],
+  example:['var(--co-purple)','☰'],quote:['var(--co-grey)','❝'],cite:['var(--co-grey)','❝']};
+const coOf=t=>CO_T[t.toLowerCase()]||CO_T.note,coName=t=>t.charAt(0).toUpperCase()+t.slice(1).toLowerCase();
+const CO_RE=/^\s*>\s*\[!([\w-]+)\]([+-]?)[ \t]*(.*)$/;
+const MATH_BLOCK=/\$\$([\s\S]+?)\$\$/g,MATH_INL=/(^|[^\\$])\$(?=[^\s$])((?:\\.|[^$\n\\])*?(?:\\[^\s$]|[^\s\\]))\$(?![\d$])/g;
+function tex(t,disp){if(typeof katex==='undefined')return '<code class="mathsrc">'+esc(disp?'$$'+t+'$$':'$'+t+'$')+'</code>';
+  try{return katex.renderToString(t.trim(),{displayMode:disp,throwOnError:false,strict:'ignore',output:'htmlAndMathml'})}catch(e){return '<code class="mathsrc err">'+esc(t)+'</code>'}}
+function md(src){
+  src=src.replace(/!\[\[([^\]\n|]+)(?:\|[^\]\n]*)?\]\]/g,(a,f)=>{const cf=CODE_EXT.test(f.trim())&&find(f.trim());return cf?'\n```'+codeLang(cf.path)+'\n'+cf.body.replace(/```/g,'`\u200b``').replace(/\n$/,'')+'\n```\n':a});   // ![[file.c]] embeds the code
+  const M=[],tok=(t,d)=>{M.push([t,d]);return 'XQMATH'+(M.length-1)+'QX'};
+  const PL=[];src=src.replace(/^```(plot3d|plot|functionplot|graph)[ \t]*\n([\s\S]*?)^```[ \t]*$/gm,(a,k,b)=>{PL.push([k,b]);return '\n\nXQPLOT'+(PL.length-1)+'QX\n\n'});
+  src=src.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((seg,i)=>i%2?seg:seg.replace(MATH_BLOCK,(a,t)=>'\n\n'+tok(t,1)+'\n\n').replace(MATH_INL,(a,pre,t)=>pre+tok(t,0))).join('');
+  let out=md0(src);
+  out=callouts(out);
+  if(PL.length)out=out.replace(/(?:<p>)?XQPLOT(\d+)QX(?:<\/p>)?/g,(a,n)=>{try{const[k,b]=PL[+n];return k==='plot3d'?PLOT3D.html(b):PLOT.svg(b)}catch(e){return '<pre class="pl-err">'+esc(e.message)+'</pre>'}});
+  return M.length?out.replace(/(<p>)?XQMATH(\d+)QX(<\/p>)?/g,(a,p1,n,p2)=>{const[t,d]=M[+n];return d?'<div class="math-d">'+tex(t,1)+'</div>':(p1||'')+tex(t,0)+(p2||'')}):out}
+window.__md=(s)=>md(s);
+// HTML in notes may carry style="" again, but only text-styling properties survive (fonts, sizes, colours, spacing);
+// anything that could load or run something (url(), expression, javascript:) is dropped
+if(typeof DOMPurify!=='undefined'&&!window.__styleHook){window.__styleHook=1;
+  const OKP=/^(font-family|font-size|font-weight|font-style|font-variant|color|background|background-color|text-align|text-decoration|text-transform|line-height|letter-spacing|word-spacing|white-space|padding(-\w+)?|margin(-\w+)?|border(-\w+)*|border-radius|max-width|width|display|opacity)$/;
+  DOMPurify.addHook('uponSanitizeAttribute',(node,d)=>{if(d.attrName!=='style')return;const keep=[];
+    for(const decl of String(d.attrValue).split(';')){const i=decl.indexOf(':');if(i<0)continue;const pr=decl.slice(0,i).trim().toLowerCase(),v=decl.slice(i+1).trim();
+      if(!OKP.test(pr)||/url\s*\(|expression|javascript:|@import|[<>\\]/i.test(v)||(pr==='display'&&!/^(block|inline|inline-block|flex|grid|none)$/.test(v)))continue;keep.push(pr+':'+v);
+      if(pr==='font-family')try{for(const nm of v.split(',')){const k=Object.keys(FONTS).find(f=>f.toLowerCase()===nm.trim().replace(/['"]/g,'').toLowerCase());if(k)loadFont(k,400)}}catch(e){}}
+    if(keep.length)d.attrValue=keep.join(';');else d.keepAttr=false})}
+function callouts(h){
+  return h.replace(/<blockquote>\s*<p>\[!([\w-]+)\]([+-]?)[ \t]*([^\n<]*(?:<(?!br|\/p)[^>]*>[^\n<]*)*)(<br>\s*|<\/p>\s*)/g,(a,t,f,title,end)=>{
+    const[c,ic]=coOf(t);return `<blockquote class="callout" style="--co:${c}"><div class="co-t"><span class="co-i">${ic}</span> ${title.trim()||coName(t)}</div>`+(end.startsWith('<br')?'<p>':'')});}
+function md0(src){
+  const parts=src.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/);
+  const s=parts.map((seg,i)=>i%2?seg:seg.replace(/!\[\[([^\]\n]+)\]\]/g,(a,t)=>{const[f,w]=t.split('|');return /\.pdf$/i.test(f.trim())?`<div class="pdfemb" data-pdf="${esc(f.trim())}"></div>`:IMG_RE.test(f.trim())?`<img data-f="${esc(f.trim())}"${/^\d+$/.test(w||'')?` width="${w}"`:''} alt="${esc(f.trim())}">`:`<span class="tag">[${esc(f.trim())}]</span>`}).replace(LINK_RE,(a,t,al)=>isFile(t)&&!(CODE_EXT.test(t.trim())&&find(t))?`<span class="tag">[${esc(t.trim())}]</span>`:`<a class="wl${find(t)?'':' miss'}" data-n="${esc(t.trim())}" href="#">${esc((al||t).trim())}</a>`).replace(/(^|[\s(])#([A-Za-z][\w\-\/]*)/g,'$1<span class="tag">#$2</span>')).join('');
+  if(typeof marked==='undefined'||typeof DOMPurify==='undefined')return '<pre>'+esc(src)+'</pre>';
+  return DOMPurify.sanitize(marked.parse(s,{gfm:true,breaks:true}),{FORBID_TAGS:['style','form','button','textarea','select'],FORBID_ATTR:[]});
+}
+function hydrate(p){
+  for(const d of p.querySelectorAll('.plot3d'))try{PLOT3D.mount(d)}catch(e){console.error(e)}
+  for(const d of p.querySelectorAll('.pdfemb'))d.replaceWith(pdfEl(d.dataset.pdf,true));
+  for(const img of p.querySelectorAll('img')){const f=img.dataset.f||img.getAttribute('src')||'';if(/^(data:|blob:)/.test(f))continue;img.removeAttribute('src');
+    resolveImg(f).then(u=>{if(u)img.src=u;else{const s=document.createElement('span');s.className='miss';s.textContent='['+f+']';img.replaceWith(s)}})}
+  if(window.hljs)for(const c of p.querySelectorAll('pre code'))try{hljs.highlightElement(c)}catch(e){}}
+function renderRead(pn=P){const n=pn===P?cur:pn.note;if(!n)return;pn.prev.innerHTML=isCode(n)?md('```'+codeLang(n.path)+'\n'+n.body.replace(/```/g,'`\u200b``')+'\n```'):md(n.body);hydrate(pn.prev)}
+function codeLang(p){const e=(p.split('.').pop()||'').toLowerCase();return({h:'c',hpp:'cpp',hh:'cpp',cc:'cpp',cxx:'cpp',ino:'cpp',py:'python',js:'javascript',mjs:'javascript',ts:'typescript',rs:'rust',rb:'ruby',kt:'kotlin',sh:'bash',yml:'yaml',htm:'html',txt:'plaintext',m:'objectivec'})[e]||e}
+let openDirs=new Set(store.dirs||[]);
+function renderTree(){
+  if(P)P.note=cur;
+  const t=$('tree');let h=`<div class="h top"><span title="${esc(B?B.label():'')}" style="overflow:hidden;text-overflow:ellipsis">${esc(B?B.label():'')}</span><button data-collapse title="collapse (ctrl-b)">«</button></div>`;
+  const pdfs=B&&B.kind==='fs'?(FsB.files||[]).filter(f=>/\.pdf$/i.test(f)).map(f=>({pdf:f,path:f})):[];
+  const sorted=[...notes,...pdfs].sort((a,b)=>a.path.localeCompare(b.path,undefined,{sensitivity:'base',numeric:true}));
+  const shown=new Set();
+  for(const n of sorted){const segs=n.path.split('/');let pre='',hidden=false;
+    for(let i=0;i<segs.length-1;i++){pre+=segs[i]+'/';if(!shown.has(pre)&&!hidden){shown.add(pre);const o=openDirs.has(pre);
+        h+=`<button class="row dir" data-dir="${esc(pre)}" style="padding-left:${12+i*12}px">${o?'▾':'▸'} ${esc(segs[i])}/</button>`}
+      if(!openDirs.has(pre))hidden=true}
+    if(!hidden&&n.pdf)h+=`<button class="row pdf${P&&P.pdf===n.pdf?' on':''}" data-pdf="${esc(n.pdf)}" style="padding-left:${12+(segs.length-1)*12+(segs.length>1?12:0)}px">${esc(segs[segs.length-1].replace(/\.pdf$/i,''))}</button>`;
+    else if(!hidden)h+=`<button class="row${cur===n?' on':''}" data-id="${esc(n.id)}" style="padding-left:${12+(segs.length-1)*12+(segs.length>1?12:0)}px">${esc(base(n.path))}</button>`}
+  if(!notes.length)h+=`<div class="h">empty</div>`;
+  if(cur){const bl=backlinks(cur);h+=`<div class="bl"><div class="h">linked from · ${bl.length}</div>${bl.map(o=>`<button class="row" data-id="${esc(o.id)}">← ${esc(base(o.path))}</button>`).join('')}</div>`}
+  t.innerHTML=h;
+}
+// Doom-style modeline: state dot · size · vault/dirs/file · line:col position   …   time · words · notes · LF UTF-8 · MODE · ⎇ git · ✓
+setInterval(()=>{try{modeline()}catch(e){}},30000);let mlRaf=0;document.addEventListener('scroll',e=>{if(!e.target.classList||!e.target.classList.contains('cm-scroller')||mlRaf)return;mlRaf=requestAnimationFrame(()=>{mlRaf=0;try{modeline()}catch(e){}})},true);
+function mlSize(n){return n<1000?String(n):n<1e6?(n/1000).toFixed(n<1e4?1:0)+'k':(n/1e6).toFixed(1)+'M'}
+function mlPos(){try{const d=Ed&&Ed.scrollDOM;if(!d||mode==='read')return '';const max=d.scrollHeight-d.clientHeight;if(max<=2)return 'All';if(d.scrollTop<=1)return 'Top';if(d.scrollTop>=max-1)return 'Bot';return Math.round(d.scrollTop/max*100)+'%'}catch(e){return ''}}
+function mlMode(p){const e=(p.split('.').pop()||'').toLowerCase();if(/^(md|markdown)$/.test(e)||!p.includes('.'))return 'MD';return({js:'JS',mjs:'JS',ts:'TS',py:'Python',c:'C',h:'C',cpp:'C++',cc:'C++',hpp:'C++',java:'Java',rs:'Rust',go:'Go',json:'JSON',yml:'YAML',yaml:'YAML',html:'HTML',css:'CSS',sh:'Shell',txt:'Text',tex:'LaTeX',sql:'SQL',pdf:'PDF'})[e]||e.toUpperCase()}
+function modeline(){
+  let l='',r=[];const vault=B&&B.label?esc(String(B.label()).split('/').filter(Boolean).pop()||'vault'):'';
+  const path=p=>{const seg=p.split('/'),f=seg.pop();return (vault?`<b class="ml-v">${vault}</b><span class="ml-s">/</span>`:'')+seg.map(d=>`<span class="ml-d">${esc(d)}</span><span class="ml-s">/</span>`).join('')+`<b class="ml-f">${esc(f)}</b>`};
+  if(cur){const{ln,col}=caret();
+    l=`<span class="ml-dot${cur.dirty?' dirty':''}" title="${cur.dirty?'unsaved':'saved'}">●</span><span class="ml-n">${mlSize(cur.body.length)}</span>${path(cur.path)}<span class="ml-p">${mode==='read'?'read':ln+':'+(col-1)} ${mlPos()}</span>`;
+    const w=(cur.body.match(/\S+/g)||[]).length;
+    r.push(`<span class="opt">${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span>`,`<span class="opt">${w} w</span>`)}
+  else l=P&&P.pdf?`<span class="ml-dot"> </span>${path(P.pdf)}`:'<span class="ml-dot idle">●</span><span class="ml-s">—</span>';
+  r.push(`<span class="opt">${notes.length} notes</span>`);
+  if(cur||(P&&P.pdf))r.push(`<span class="opt">LF UTF-8</span>`,`<b class="ml-m">${esc(mlMode(cur?cur.path:P.pdf))}</b>`);
+  if(B&&B.kind==='fs'&&Git.label()){const g=Git.label(),ok=/✓/.test(g),bad=/fail|error|stuck|!|unreachable|stopped/i.test(g);
+    r.push(`<button id="mlGit" class="ml-g${bad?' bad':ok?' ok':''}" title="git sync — click to sync now">⎇ ${esc(g.replace(/^git ?/,'')||'git')}</button>`,`<span class="ml-ck${bad?' bad':ok?' ok':''}">${bad?'✗':ok?'✓':'…'}</span>`)}
+  if(B&&B.kind==='web'){r.push(`<button id="mlInst" hidden></button>`)}
+  r.push(`<button id="mlCmd" title="commands">${esc(hint('cmds')||'commands')}</button>`);
+  $('mlL').innerHTML=l;$('mlR').innerHTML=r.join('');
+  $('mlCmd').onclick=()=>commands();if($('mlGit'))$('mlGit').onclick=()=>Git.sync(true);
+  if(desk&&!desk.fs&&$('mlInst'))desk.install.state().then(s=>{const b=$('mlInst');if(!b)return;
+    if(s==='available'){b.hidden=false;b.textContent='install app → edit real files';b.onclick=()=>desk.install.request().then(r=>msg(r==='installed'?'Installing… open it from your apps':'')).catch(()=>{})}
+    else if(s==='installed'&&desk.install.open){b.hidden=false;b.textContent='open app';b.onclick=()=>desk.install.open().catch(()=>{})}}).catch(()=>{});
+  $('drag').textContent=cur?base(cur.path):'';
+}
+function dashboard(){
+  const items=[[desk&&desk.fs?'open folder':'import folder (copy)',hint('folder'),openFolder],['search',hint('omni'),omni],['find note',hint('find'),findNote],['new note',hint('new'),newNote],['graph',hint('graph'),graph],['settings',hint('settings'),settings],['commands',hint('cmds'),commands]];
+  if(desk&&desk.fs&&store.root)items.unshift(['reopen '+store.root.replace(/^\/Users\/[^\/]+|^\/home\/[^\/]+/,'~'),hint('reopen'),()=>openRoot(store.root)]);
+  $('dashT').textContent=B&&B.kind==='fs'?B.label():'markdown notes';renderWelcome();
+  $('dashL').innerHTML=items.map((it,i)=>`<li><button data-i="${i}"><span>${esc(it[0])}</span><kbd>${it[1]}</kbd></button></li>`).join('');
+  $('dashL').onclick=e=>{const b=e.target.closest('button');if(b)items[+b.dataset.i][2]()};
+}
+function show(){
+  const g=mode==='graph';$('gv').hidden=!g;if(!P)return;P.note=cur;if(!g)P.mode=mode;
+  const single=panes.length===1;$('panes').classList.toggle('multi',!single);
+  $('dash').hidden=!!cur||g||!single;
+  if(cur)P.pdf=null;$('dash').hidden=$('dash').hidden||!!P.pdf;
+  for(const pn of panes){const m=pn.mode;if(pn.note)pn.pdf=null;pn.host.hidden=!pn.note||m!=='edit';pn.prev.hidden=!pn.note||m!=='read';pn.empty.hidden=!!pn.note||!!pn.pdf||single;pn.el.classList.toggle('act',pn===P);
+    if(pn.pdf){if(!pn.pdfBox||pn.pdfBox.dataset.p!==pn.pdf){pn.pdfBox&&pn.pdfBox.remove();pn.pdfBox=pdfEl(pn.pdf,false);pn.pdfBox.dataset.p=pn.pdf;pn.el.appendChild(pn.pdfBox)}pn.pdfBox.hidden=false}
+    else if(pn.pdfBox){pn.pdfBox.remove();pn.pdfBox=null}}
+  if(!cur&&single&&!P.pdf)dashboard();if(cur&&mode==='read')renderRead();
+  modeline();
+}
+// per-pane history (like a browser): every note you open is remembered; alt-[ goes back, alt-] goes forward,
+// and the cursor position you left each note at comes back with it
+let navigating=false;
+function histOf(){if(!P)return null;return P.hist||(P.hist={a:[],i:-1})}
+function edPos(){try{return Ed?{a:Ed.state.selection.main.anchor,h:Ed.state.selection.main.head,top:Ed.scrollDOM.scrollTop}:null}catch(e){return null}}
+function navGo(d){const h=histOf();if(!h)return;
+  if(h.i>=0&&h.a[h.i]&&cur&&h.a[h.i].id===cur.id)h.a[h.i].pos=edPos();
+  let i=h.i+d;while(i>=0&&i<h.a.length&&!notes.find(n=>n.id===h.a[i].id))i+=d;   // skip notes deleted since
+  if(i<0||i>=h.a.length){msg(d<0?'no earlier note':'no later note');return}
+  const e=h.a[i],n=notes.find(x=>x.id===e.id);if(cur)save(cur,true);h.i=i;navigating=true;try{open(n)}finally{navigating=false}
+  msg((d<0?'← ':'→ ')+base(n.path)+'  ('+(i+1)+'/'+h.a.length+')')}
+// every note remembers where you were (cursor + scroll, also in reading view), across app restarts too
+let POS={};try{POS=JSON.parse(localStorage.getItem('notes.pos')||'{}')||{}}catch(e){}
+function topPos(v){   // the document position of the line at the top of the screen (independent of rendered heights)
+  const r=v.scrollDOM.getBoundingClientRect(),c=v.contentDOM.getBoundingClientRect();
+  const p=v.posAtCoords({x:Math.min(c.right-4,c.left+40),y:Math.max(r.top,c.top)+2},false);return p==null?0:v.state.doc.lineAt(p).from}
+function rememberPos(n){if(!n||!Ed)return;try{const v=Ed,sel=v.state.selection.main;delete POS[n.path];
+  POS[n.path]={a:sel.anchor,h:sel.head,line:v.scrollDOM.scrollTop<4?0:topPos(v),rt:P&&P.prev?P.prev.scrollTop:0};
+  const k=Object.keys(POS);if(k.length>400)delete POS[k[0]];localStorage.setItem('notes.pos',JSON.stringify(POS))}catch(e){}}
+function restorePos(n){const e=n&&POS[n.path];if(!e||!Ed)return;const v=Ed,L=v.state.doc.length,EV=CM.EditorView;
+  const line=e.line!=null?Math.min(e.line,L):null;
+  v.dispatch({selection:{anchor:Math.min(e.a,L),head:Math.min(e.h,L)}});
+  let moved=false;const mark=()=>{moved=true};v.scrollDOM.addEventListener('wheel',mark,{once:true,passive:true});v.dom.addEventListener('keydown',mark,{once:true});
+  // scroll so that line sits at the top; repeated while images/maths/plots finish measuring (each pass uses fresh heights)
+  const set=()=>{if(moved||v!==Ed||cur!==n)return;if(line!=null)v.dispatch({effects:EV.scrollIntoView(line,{y:'start',yMargin:0})});else if(e.top!=null)v.scrollDOM.scrollTop=e.top;
+    if(P&&P.prev)P.prev.scrollTop=e.rt||0};
+  set();requestAnimationFrame(set);setTimeout(set,150);setTimeout(set,450);setTimeout(set,900)}
+window.addEventListener('pagehide',()=>rememberPos(cur));document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPos(cur)});
+function open(n){
+  if(cur&&cur!==n)rememberPos(cur);
+  { const h=histOf();if(h&&n&&!navigating&&(!cur||cur.id!==n.id)){
+      if(h.i>=0&&h.a[h.i]&&cur&&h.a[h.i].id===cur.id)h.a[h.i].pos=edPos();
+      else if(cur){h.a=h.a.slice(0,h.i+1);h.a.push({id:cur.id,pos:edPos()});h.i=h.a.length-1}
+      h.a=h.a.slice(0,h.i+1);h.a.push({id:n.id,pos:null});if(h.a.length>100)h.a.shift();h.i=h.a.length-1}
+    else if(h&&n&&!navigating&&h.i<0){h.a=[{id:n.id,pos:null}];h.i=0} }
+  cur=n||null;if(P)P.note=cur;if(n){setEditor(n.body);applyKind(P);noteFont(P);restorePos(n);if(mode==='graph')mode='edit';store[B&&B.kind==='fs'?'curFs':'cur']=n.id;store.recent=[n.id,...(store.recent||[]).filter(x=>x!==n.id)].slice(0,30);persist()}
+  if(innerWidth<700)$('frame').classList.add('notree');
+  renderTree();show();if(n&&mode==='edit')edFocus()
+}
+
+/* ================= saving ================= */
+async function save(n,now){
+  clearTimeout(timers[n.id]);
+  const go=async()=>{if(!n.dirty)return;n.dirty=false;const body=n.body;
+    try{await B.write(n);msg((B.kind==='fs'?'Wrote ':'Saved ')+n.path)}catch(e){n.dirty=true;msg('Could not save '+n.path+': '+e.message)}
+    if(n.body!==body)n.dirty=true;modeline()};
+  if(now)return go();timers[n.id]=setTimeout(go,S.save*1000);
+}
+let tTree=0;
+
+
+/* ================= minibuffer ================= */
+let mbState=null;
+function prompt(label,{initial='',complete=null,submit,raw=true,enterPicks=true,center=false,placeholder=''}={}){
+  const prev=mbState&&mbState.prevFocus;
+  mbState={complete,submit,raw,enterPicks,items:[],sel:0,prevFocus:prev||document.activeElement};
+  $('msg').hidden=true;$('mbL').hidden=false;$('mbI').hidden=false;$('mbL').textContent=label;
+  $('mb').classList.toggle('center',true);$('scrim').hidden=false;   // every prompt opens in the centre (no bottom minibuffer)
+  const i=$('mbI');i.value=initial;i.placeholder=placeholder;i.focus();refreshCands();
+}
+async function refreshCands(){
+  if(!mbState)return;const s=mbState,q=$('mbI').value;
+  s.items=s.complete?await s.complete(q):[];if(mbState!==s)return;s.sel=0;drawCands();
+}
+function drawCands(){const s=mbState,c=$('cands');if(!s||!s.items.length){c.hidden=true;return}
+  c.innerHTML=s.items.slice(0,60).map((it,i)=>it.html!=null?`<li class="rich" data-i="${i}" aria-selected="${i===s.sel}">${it.html}</li>`:`<li data-i="${i}" aria-selected="${i===s.sel}"><span>${esc(it.label)}</span><small>${esc(it.hint||'')}</small></li>`).join('');c.hidden=false;
+  const on=c.querySelector('[aria-selected=true]');on&&on.scrollIntoView({block:'nearest'})}
+function closeMb(){const s=mbState;mbState=null;$('mbL').hidden=true;$('mbI').hidden=true;$('cands').hidden=true;$('msg').hidden=false;$('mb').classList.remove('center');$('scrim').hidden=true;$('mbI').placeholder='';if(s&&s.prevFocus&&s.prevFocus.focus&&document.contains(s.prevFocus))s.prevFocus.focus()}
+async function mbSubmit(useSel){const s=mbState;if(!s)return;const it=useSel&&s.items[s.sel];const v=it?it:(s.raw?{value:$('mbI').value}:null);if(!v)return;const keep=s.prevFocus;closeMb();await s.submit(v);if(mbState&&!mbState.prevFocus)mbState.prevFocus=keep}
+$('mbI').addEventListener('input',refreshCands);
+$('mbI').addEventListener('keydown',e=>{const s=mbState;if(!s)return;
+  if(e.key==='Escape'||(e.ctrlKey&&e.key==='g')){e.preventDefault();closeMb();return}
+  if(e.key==='ArrowDown'||(e.ctrlKey&&e.key==='n')){e.preventDefault();if(s.items.length){s.sel=(s.sel+1)%Math.min(60,s.items.length);drawCands()}return}
+  if(e.key==='ArrowUp'||(e.ctrlKey&&e.key==='p')){e.preventDefault();if(s.items.length){s.sel=(s.sel-1+Math.min(60,s.items.length))%Math.min(60,s.items.length);drawCands()}return}
+  if(e.key==='Tab'){e.preventDefault();const it=s.items[s.sel];if(it&&it.fill!=null){$('mbI').value=it.fill;refreshCands()}return}
+  if(e.key==='Enter'){e.preventDefault();mbSubmit(s.enterPicks&&!e.shiftKey&&s.items.length>0)}});
+$('mbI').addEventListener('blur',()=>setTimeout(()=>{if(mbState&&document.activeElement!==$('mbI'))closeMb()},150));
+$('scrim').addEventListener('mousedown',e=>{e.preventDefault();closeMb()});
+$('cands').addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li&&mbState){e.preventDefault();mbState.sel=+li.dataset.i;mbSubmit(true)}});
+function fuzzy(q,s){q=q.toLowerCase();s=s.toLowerCase();if(!q)return 1;const i=s.indexOf(q);if(i>=0)return 100-i;let j=0;for(const c of s)if(c===q[j])j++;return j===q.length?1:0}
+
+/* ================= commands ================= */
+/* omnisearch: titles and contents, ranked, jumps to the match */
+function omni(){
+  prompt('',{center:true,placeholder:'Search notes and their contents…',raw:true,complete:q=>{
+    const toks=q.toLowerCase().split(/\s+/).filter(Boolean);
+    if(!toks.length){const rec=(store.recent||[]).map(id=>notes.find(n=>n.id===id)).filter(Boolean);const rest=notes.filter(n=>!rec.includes(n)).sort((a,b)=>a.path.localeCompare(b.path));
+      return[...rec,...rest].slice(0,40).map(n=>({note:n,html:`<b>${esc(base(n.path))}</b> <small>${esc(n.path.includes('/')?n.path.replace(/[^\/]*$/,''):'')}</small><span class="snip">${esc(n.body.replace(/\s+/g,' ').slice(0,110))}</span>`}))}
+    const res=[];
+    for(const n of notes){const t=base(n.path).toLowerCase(),p=n.path.toLowerCase(),b=n.body.toLowerCase();let sc=0,first=-1,ok=true;
+      for(const k of toks){const inT=t.includes(k),inP=p.includes(k);let c=0,i=b.indexOf(k);if(i>=0&&(first<0||i<first)&&!inT)first=i;while(i>=0&&c<20){c++;i=b.indexOf(k,i+k.length)}
+        if(!inT&&!inP&&!c){ok=false;break}sc+=(t===k?60:0)+(t.startsWith(k)?25:0)+(inT?30:0)+(inP?6:0)+Math.min(c,10)*2}
+      if(!ok)continue;if(first<0)first=b.indexOf(toks[0]);res.push({n,sc,first})}
+    res.sort((a,b)=>b.sc-a.sc);
+    const pdfHits=(B&&B.kind==='fs'?(FsB.files||[]):[]).filter(f=>/\.pdf$/i.test(f)&&toks.every(k=>f.toLowerCase().includes(k))).slice(0,10);
+    const hi=str=>{let h=esc(str);for(const k of toks){h=h.replace(new RegExp(esc(k).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`)}return h};
+    return res.slice(0,50).map(({n,first})=>{let snip='';if(first>=0){const a=Math.max(0,first-50);snip=(a?'…':'')+n.body.slice(a,first+90).replace(/\s+/g,' ')}else snip=n.body.replace(/\s+/g,' ').slice(0,110);
+      return{note:n,at:first,len:toks[0].length,html:`<b>${hi(base(n.path))}</b> <small>${esc(n.path.includes('/')?n.path.replace(/[^\/]*$/,''):'')}</small><span class="snip">${hi(snip)}</span>`}}).concat(pdfHits.map(f=>({pdf:f,html:`<b>${hi(f.split('/').pop())}</b> <small>pdf</small><span class="snip">${esc(f)}</span>`})))},
+    submit:async v=>{if(v.pdf)return openPdf(v.pdf);if(v.note){if(cur&&cur!==v.note)await save(cur,true);if(mode==='graph')mode=P.mode||'edit';if(mode!=='edit'&&v.at>=0)mode='edit';open(v.note);
+        if(v.at>=0&&Ed){Ed.dispatch({selection:{anchor:v.at,head:v.at+v.len},scrollIntoView:true});Ed.focus()}}
+      else if(v.value.trim())createNote(v.value.trim())}});
+}
+function findNote(){prompt('Find note: ',{raw:true,complete:q=>notes.map(n=>({n,sc:fuzzy(q,n.path)})).filter(x=>x.sc).sort((a,b)=>b.sc-a.sc).map(x=>({label:base(x.n.path),hint:x.n.path.includes('/')?x.n.path.replace(/[^\/]*$/,''):'',note:x.n})),
+  submit:v=>{if(v.note)open(v.note);else if(v.value.trim())createNote(v.value.trim())}})}
+function folders(){const set=new Set(['']);for(const n of notes){const d=n.path.split('/');d.pop();let a='';for(const x of d){a+=(a?'/':'')+x;set.add(a)}}
+  for(const f of FsB.files||[]){if(B&&B.kind!=='fs')break;const d=f.split('/');d.pop();let a='';for(const x of d){a+=(a?'/':'')+x;set.add(a)}}
+  return[...set].sort((a,b)=>a.localeCompare(b))}
+function newNote(){
+  prompt('',{center:true,placeholder:'New note name…',submit:v=>{const name=v.value.trim().replace(/\.md$/i,'');if(!name)return;
+    if(name.includes('/'))return createNote(name);
+    const here=cur&&cur.path.includes('/')?cur.path.replace(/\/[^\/]*$/,''):'';
+    prompt('Save "'+name+'" in ',{center:true,placeholder:'folder… (type a new one to create it)',raw:true,complete:q=>{
+        q=q.trim().replace(/^\/+|\/+$/g,'');const fs=folders().filter(f=>!/^attachments(\/|$)/.test(f)||q);
+        const list=fs.map(f=>({f,sc:f===''?(q?0:1):fuzzy(q,f)})).filter(x=>x.sc||(!q)).sort((a,b)=>(b.f===here)-(a.f===here)||b.sc-a.sc||a.f.localeCompare(b.f))
+          .map(x=>({label:x.f?x.f+'/':'/ (top level)',hint:x.f===here&&here?'current':'',f:x.f}));
+        if(q&&!fs.some(f=>f.toLowerCase()===q.toLowerCase()))list.push({label:'+ new folder: '+q+'/',hint:'enter',f:q});
+        return list},
+      submit:v=>{const f=v.f!=null?v.f:v.value.trim().replace(/^\/+|\/+$/g,'');createNote((f?f+'/':'')+name)}})}})}
+async function createNote(name){
+  if(!B)await useWeb();
+  let path=name.replace(/\\/g,'/').replace(/^\/+/,'');if(!/\.(md|markdown)$/i.test(path)&&!CODE_EXT.test(path))path+='.md';
+  const ex=find(path);if(ex){open(ex);return ex}
+  try{const n=await B.create(path,CODE_EXT.test(path)?'':`# ${base(path)}\n\n`);notes.push(n);msg('Created '+path);open(n);return n}catch(e){msg('Could not create '+path+': '+e.message)}
+}
+function renameNote(){if(!cur)return;const n=cur;prompt('Rename to: ',{initial:n.path.replace(/\.md$/i,''),submit:async v=>{
+  let p=v.value.trim().replace(/\\/g,'/');if(!p)return;if(!/\.(md|markdown)$/i.test(p)&&!CODE_EXT.test(p))p+='.md';if(p===n.path)return;
+  const old=[key(n.path),key(base(n.path))];
+  try{await save(n,true);await B.rename(n,p)}catch(e){msg('Rename failed: '+e.message);return}
+  const nt=base(p);let c=0;
+  for(const o of notes){if(isCode(o))continue;const nb=o.body.replace(LINK_RE,(a,t,al)=>old.includes(key(t))?`[[${nt}${al!=null?'|'+al:''}]]`:a);if(nb!==o.body){o.body=nb;o.dirty=true;c++;save(o,true)}}
+  if(cur===n)setEditor(n.body,true);msg(`Renamed to ${p}${c?` · updated links in ${c} note${c>1?'s':''}`:''}`);open(n)}})}
+// move note (alt-shift-m): fuzzy-pick a folder, keep the file name. Path-style links ([[folder/note]]) are updated;
+// plain [[note]] links keep working since names don't change.
+function moveNote(){if(!cur)return msg('Open a note to move');const n=cur,name=n.path.split('/').pop(),here=n.path.includes('/')?n.path.replace(/\/[^\/]*$/,''):'';
+  prompt('Move "'+base(n.path)+'" to ',{center:true,placeholder:'folder… (type a new one to create it)',raw:true,complete:q=>{
+      q=q.trim().replace(/^\/+|\/+$/g,'');const fs=folders().filter(f=>f!==here&&(!/^attachments(\/|$)/.test(f)||q));
+      const list=fs.map(f=>({f,sc:f===''?(q?0:1):fuzzy(q,f)})).filter(x=>x.sc||!q).sort((a,b)=>b.sc-a.sc||a.f.localeCompare(b.f))
+        .map(x=>({label:x.f?x.f+'/':'/ (top level)',f:x.f}));
+      if(q&&!fs.some(f=>f.toLowerCase()===q.toLowerCase())&&q!==here)list.push({label:'+ new folder: '+q+'/',hint:'enter',f:q});
+      return list},
+    submit:async v=>{const f=v.f!=null?v.f:v.value.trim().replace(/\\/g,'/').replace(/^\/+|\/+$/g,'');const p=(f?f+'/':'')+name;if(p===n.path)return;
+      const oldPath=n.path,oldId=n.id,oldKey=key(oldPath);
+      try{await save(n,true);await B.rename(n,p)}catch(e){msg('Move failed: '+e.message);return}
+      const np=p.replace(/\.(md|markdown)$/i,'');let c=0;
+      for(const o of notes){if(isCode(o))continue;const nb=o.body.replace(LINK_RE,(a,t,al)=>key(t)===oldKey&&t.includes('/')?`[[${np}${al!=null?'|'+al:''}]]`:a);if(nb!==o.body){o.body=nb;o.dirty=true;c++;save(o,true)}}
+      for(const pn of panes)if(pn.hist)pn.hist.a.forEach(e=>{if(e.id===oldId)e.id=n.id});
+      if(B.kind==='web'&&B.save)B.save();
+      msg(`Moved to ${f?f+'/':'top level'}${c?` · updated links in ${c} note${c>1?'s':''}`:''}`);renderTree();open(n)}})}
+function deleteNote(){if(!cur)return;const n=cur;prompt(`Delete ${n.path}${B.kind==='fs'?' (moves to Trash)':''}? y/n `,{submit:async v=>{
+  if(!/^y/i.test(v.value))return msg('Kept');try{await B.remove(n)}catch(e){return msg('Delete failed: '+e.message)}
+  notes=notes.filter(x=>x!==n);if(B.kind==='web')B.save();for(const pn of panes)if(pn!==P&&pn.note===n)pn.note=null;msg('Deleted '+n.path);open(null)}})}
+function followLink(){const v=editorText(),p=caret().pos,s=v.lastIndexOf('[[',p),e=v.indexOf(']]',s);
+  if(s<0||e<0||p>e+2||v.slice(s,p).includes('\n'))return msg('No link at point');const t=v.slice(s+2,e).split(/[|#]/)[0].trim();goTo(t)}
+async function goTo(t){const m=find(t);if(m){if(cur)await save(cur,true);open(m)}else{if(cur)await save(cur,true);createNote(t)}}
+function toggleRead(){if(!cur)return;mode=mode==='read'?'edit':'read';show();if(mode==='edit')edFocus()}
+function toggleTree(){$('frame').classList.toggle('notree');store.notree=$('frame').classList.contains('notree');persist();requestAnimationFrame(()=>G.resize())}
+function backlinksCmd(){if(!cur)return;const bl=backlinks(cur);if(!bl.length)return msg('Nothing links here');prompt('Linked from: ',{raw:false,complete:q=>bl.filter(n=>fuzzy(q,n.path)).map(n=>({label:base(n.path),hint:n.path,note:n})),submit:v=>open(v.note)})}
+function copyMd(){if(!cur)return;navigator.clipboard.writeText(cur.body).then(()=>msg('Copied markdown'),()=>msg('Copy refused'))}
+function reveal(){if(B&&B.kind==='fs'&&cur)desk.shell.showItemInFolder(B.abs(cur.path)).catch(e=>msg(e.message))}
+/* ---------- actions + rebindable keys ---------- */
+const ACTIONS=[
+  ['omni','search everything',()=>omni(),'Ctrl+K'],['find','find note',()=>findNote(),'Ctrl+P'],['cmds','commands',()=>commands(),'Alt+X'],
+  ['new','new note',()=>newNote(),'Alt+N'],['read','toggle read / edit',()=>toggleRead(),'Ctrl+E'],['source','toggle source mode (line numbers)',()=>toggleSource(),'Alt+M'],
+  ['graph','graph',()=>graph(),'Ctrl+G'],['follow','follow link at point',()=>followLink(),'Ctrl+Enter'],['back','backlinks',()=>backlinksCmd(),'Alt+B'],
+  ['tree','toggle sidebar',()=>toggleTree(),'Ctrl+B'],['save','save',()=>cur&&save(cur,true),'Ctrl+S'],['folder','open folder',()=>openFolder(),'Alt+O'],
+  ['settings','settings',()=>settings(),'Ctrl+,'],['splitR','split right',()=>split('right'),'Alt+\\'],['splitD','split below',()=>split('down'),'Alt+-'],
+  ['close','close pane / clear page',()=>closePane(),'Alt+Q'],['paneN','next pane',()=>cyclePane(1),'Alt+ArrowRight'],['paneP','previous pane',()=>cyclePane(-1),'Alt+ArrowLeft'],
+  ['navB','go back to previous note',()=>navGo(-1),'Alt+['],['navF','go forward',()=>navGo(1),'Alt+]'],
+  ['rename','rename note',()=>renameNote(),''],['move','move note to folder',()=>moveNote(),'Alt+Shift+M'],['noteSize','font size for this note',()=>noteSizeCmd(),'Alt+F'],['noteBig','bigger text (this note)',()=>noteSizeStep(1),'Alt+.'],['noteSmall','smaller text (this note)',()=>noteSizeStep(-1),'Alt+,'],['noteReset','default text size (this note)',()=>noteSizeStep(0),'Alt+0'],['noteFont','font for this note',()=>noteFontCmd(),'Alt+Shift+F'],['pdf','export to PDF',()=>exportPdf(),'Ctrl+Shift+E'],['reopen','reopen last vault',()=>{if(desk&&desk.fs&&store.root)openRoot(store.root);else msg('No vault opened before on this computer')},'Alt+Shift+O'],['name','set your name',()=>nameCmd(),''],['delete','delete note',()=>deleteNote(),''],['copy','copy markdown',()=>copyMd(),''],
+  ['sync','git: sync now',()=>Git.sync(true),''],['pull','git: pull now',()=>Git.pull(),''],['gitsetup','git: set up GitHub sync',()=>gitSetup(),''],['gitchange','git: connect to a different repo',()=>gitChange(),''],['gitshow','git: show repo',()=>gitShow(),''],['gitoff','git: disconnect (stop syncing)',()=>gitDisconnect(),''],['gitproxy','git: set proxy',()=>gitProxyCmd(),''],['gitslim','git: keep big files off GitHub',()=>gitSlim(),''],
+  ['reveal','reveal in file manager',()=>reveal(),''],['web','use browser vault',()=>useWeb(true),''],['dash','dashboard',()=>{if(cur)save(cur,true);open(null)},'']
+];
+const ACT=Object.fromEntries(ACTIONS.map(x=>[x[0],x]));
+const DEFKEYS=Object.fromEntries(ACTIONS.map(x=>[x[0],x[3]]));
+const KEYS=Object.assign({},DEFKEYS,store.keys||{});
+const saveKeys=()=>{store.keys=KEYS;persist()};
+const CODEKEY={Backslash:'\\',Minus:'-',Equal:'=',Comma:',',Period:'.',Slash:'/',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backquote:'`',Space:'Space',Enter:'Enter',Tab:'Tab',Backspace:'Backspace',Delete:'Delete',
+  ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',Home:'Home',End:'End',PageUp:'PageUp',PageDown:'PageDown'};
+function comboOf(e){let k=CODEKEY[e.code]||(/^Key[A-Z]$/.test(e.code)?e.code.slice(3):/^Digit\d$/.test(e.code)?e.code.slice(5):/^F\d{1,2}$/.test(e.code)?e.code:null);
+  if(!k)return null;const m=[];if(e.ctrlKey||e.metaKey)m.push('Ctrl');if(e.altKey)m.push('Alt');if(e.shiftKey)m.push('Shift');
+  if(!m.some(x=>x!=='Shift')&&!/^F\d/.test(k))return null;return[...m,k].join('+')}
+const keyLabel=c=>c?c.toLowerCase().replace(/arrowright/,'→').replace(/arrowleft/,'←').replace(/arrowup/,'↑').replace(/arrowdown/,'↓').replace(/\+/g,'-'):'';
+const hint=id=>keyLabel(KEYS[id]);
+function commands(){prompt('M-x ',{raw:false,complete:q=>ACTIONS.filter(c=>c[0]!=='cmds'&&fuzzy(q,c[1])).sort((a,b)=>fuzzy(q,b[1])-fuzzy(q,a[1])).map(c=>({label:c[1],hint:hint(c[0]),run:c[2]})),submit:v=>v.run()})}
+
+/* ================= folders ================= */
+async function openFolder(){
+  if(desk&&desk.pickFolder){const f=await desk.pickFolder(store.root||null).catch(()=>null);if(f)openRoot(f);return}
+  if(desk&&desk.fs){
+    let start=store.root?store.root.replace(/[^\/\\]+[\/\\]?$/,''):'~/';
+    prompt('Open folder: ',{initial:start,raw:true,enterPicks:false,complete:async q=>{
+        const i=Math.max(q.lastIndexOf('/'),q.lastIndexOf('\\'));const dir=i<0?'~':q.slice(0,i+1)||'/',part=q.slice(i+1).toLowerCase();
+        try{const es=await desk.fs.readdir(dir);return es.filter(e=>e.isDirectory&&!e.name.startsWith('.')&&e.name.toLowerCase().startsWith(part)).slice(0,60).map(e=>({label:e.name+'/',fill:dir+e.name+'/',hint:'tab'}))}catch(e){return[]}},
+      submit:v=>openRoot((v.fill||v.value).trim())});
+    msg('tab completes a folder · enter opens it');
+  }else $('dirIn').click();
+}
+async function openRoot(root){
+  if(!root)return;msg('Reading '+root+' …');
+  try{if(cur)await save(cur,true);const list=await FsB.open(root);B=FsB;notes=list;store.root=FsB.root;persist();
+    imgCache.clear();open(notes.find(n=>n.id===store.curFs)||null);Git.detect()}
+  catch(e){msg((/EPERM/.test(e.message)?'File access was not allowed. ':'Could not open folder: ')+e.message)}
+}
+$('dirIn').onchange=async e=>{
+  const files=[...e.target.files].filter(f=>(/\.(md|markdown)$/i.test(f.name)||CODE_EXT.test(f.name))&&f.size<800000&&!/(^|\/)\./.test(f.webkitRelativePath));e.target.value='';if(!files.length)return msg('No markdown files in that folder');
+  await useWeb();let added=0,updated=0;
+  for(const f of files){const p=(f.webkitRelativePath||f.name).split('/').slice(1).join('/')||f.name,body=await f.text(),ex=notes.find(n=>n.path===p);
+    if(ex){ex.body=body;ex.updated=Date.now();updated++;B.push(ex).catch(()=>{})}else{const n=await B.create(p,body);notes.push(n);added++}}
+  B.save();msg(`Imported ${added} new, ${updated} updated · a copy in the browser; install the app to edit the real files`);open(cur||notes[0]);
+};
+async function useWeb(announce){
+  if(B===WebB)return;if(cur)await save(cur,true).catch(()=>{});B=WebB;notes=await WebB.open();
+  if(!store.web&&!notes.length){for(const[p,b]of SEED)notes.push({id:newId(),path:p,body:b,updated:Date.now()});WebB.save()}
+  open(notes.find(n=>n.id===store.cur)||null);if(announce)msg('Browser vault');
+  if(window.claude&&claude.use)WebB.sync().catch(()=>{});
+}
+// pick up edits made outside (another editor) while a file is open
+setInterval(async()=>{if(!B||B.kind!=='fs'||!cur||cur.dirty||document.hidden)return;const n=cur;
+  try{const st=await desk.fs.stat(FsB.abs(n.path));if(!n.mtime){n.mtime=st.mtimeMs;return}
+    if(st.mtimeMs>n.mtime+1){n.mtime=st.mtimeMs;const body=await desk.fs.readFile(FsB.abs(n.path),'utf8');if(!n.dirty&&body!==n.body){n.body=body;if(cur===n)setEditor(body,true);msg('Reloaded '+n.path+' (changed on disk)');show()}}}catch(e){}},2500);
+let lastScan=0;
+async function rescan(){
+  const list=await FsB.open(FsB.root),map=new Map(notes.map(n=>[n.id,n]));
+  notes=list.map(n=>{const o=map.get(n.id);if(o&&o.dirty)return o;if(o){o.body=n.body;o.mtime=0;return o}return n});
+  if(cur&&!notes.includes(cur))cur=null;for(const pn of panes){if(pn!==P&&pn.note&&!notes.includes(pn.note))pn.note=null;if(pn!==P&&pn.note&&!pn.note.dirty)setEditor(pn.note.body,true,pn.view)}renderTree();if(cur&&!cur.dirty&&editorText()!==cur.body)setEditor(cur.body,true);if(mode==='read'&&cur)renderRead();modeline()}
+addEventListener('focus',async()=>{if(!B||B.kind!=='fs'||Date.now()-lastScan<8000)return;lastScan=Date.now();try{await rescan()}catch(e){}});
+
+/* ================= editor (CodeMirror 6, live preview) ================= */
+const IMG_RE=/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+const imgCache=new Map();
+function findFile(t){t=decodeURIComponent(t.trim()).replace(/^\.\//,'');const fs=FsB.files||[],k=t.toLowerCase(),b=k.split('/').pop();
+  if(cur&&cur.path.includes('/')){const rel=(cur.path.replace(/[^\/]*$/,'')+t).toLowerCase();const r=fs.find(p=>p.toLowerCase()===rel);if(r)return r}
+  return fs.find(p=>p.toLowerCase()===k)||fs.find(p=>p.split('/').pop().toLowerCase()===b)}
+async function resolveImg(t){
+  if(/^(data:|blob:)/.test(t))return t;
+  if(!(B&&B.kind==='fs'))return null;
+  const p=findFile(t);if(!p)return null;
+  if(imgCache.has(p))return imgCache.get(p);
+  const pr=(async()=>{const b64=await desk.fs.readFile(FsB.abs(p),'base64');const ext=p.split('.').pop().toLowerCase();
+    const type=ext==='svg'?'image/svg+xml':ext==='jpg'?'image/jpeg':'image/'+ext;
+    const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([u8],{type}))})().catch(()=>null);
+  imgCache.set(p,pr);return pr;
+}
+function imgEl(target,width,alt){
+  const s=document.createElement('span');s.className='cm-img';const img=document.createElement('img');img.alt=alt||target;if(width)img.style.width=Math.min(+width,2000)+'px';
+  resolveImg(target).then(u=>{if(u){img.src=u;s.appendChild(img)}else{s.classList.add('miss');s.textContent='['+(alt||target)+(B&&B.kind==='fs'?' — not found':' — open the desktop app to see images')+']'}});
+  return s;
+}
+/* ---------- pdf viewer (pdf.js, shipped with the app) ---------- */
+async function loadPdf(){if(window.pdfjsLib)return pdfjsLib;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='pdf.min.js';s.onload=ok;s.onerror=()=>no(new Error('viewer did not load'));document.head.appendChild(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.js',location.href).href;return pdfjsLib}
+async function fileBytes(t){if(!(B&&B.kind==='fs'))return null;const p=findFile(t);if(!p)return null;const b64=await desk.fs.readFile(FsB.abs(p),'base64');const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return u8}
+function pdfEl(target,emb){
+  const box=document.createElement('div');box.className='pdfv'+(emb?' emb':'');box.textContent='opening '+target+' …';
+  (async()=>{const data=await fileBytes(target).catch(()=>null);
+    if(!data){box.textContent='['+target+(B&&B.kind==='fs'?' — not found':' — PDFs open in the desktop app')+']';return}
+    const lib=await loadPdf(),doc=await lib.getDocument({data}).promise;box.textContent='';
+    const first=await doc.getPage(1),vp0=first.getViewport({scale:1});
+    const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!e.target.dataset.done){e.target.dataset.done=1;draw(e.target)}},{rootMargin:'600px'});
+    async function draw(pg){const page=await doc.getPage(+pg.dataset.n);const w=pg.clientWidth||600,vp=page.getViewport({scale:w/page.getViewport({scale:1}).width*(devicePixelRatio||1)});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;pg.textContent='';pg.appendChild(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+    for(let i=1;i<=doc.numPages;i++){const pg=document.createElement('div');pg.className='pg';pg.dataset.n=i;pg.style.aspectRatio=vp0.width+'/'+vp0.height;box.appendChild(pg);io.observe(pg)}
+    const n=document.createElement('div');n.className='pgn';n.textContent=doc.numPages+' page'+(doc.numPages>1?'s':'')+' · '+target;box.appendChild(n);
+  })().catch(e=>{box.textContent='Could not open '+target+': '+e.message});
+  box.addEventListener('mousedown',e=>e.stopPropagation());
+  return box;
+}
+let Ed=null, Remote=null;
+const TA=()=>P&&P.host.firstChild;
+function editorText(){return Ed?Ed.state.doc.toString():TA()?TA().value:''}
+function setEditor(text,keepPos,v=Ed){
+  if(!v){const t=TA();if(t){const p=t.selectionStart;t.value=text;if(keepPos)t.setSelectionRange(p,p)}return}
+  if(v.state.doc.toString()===text)return;
+  const sel=v.state.selection.main.head;
+  v.dispatch({changes:{from:0,to:v.state.doc.length,insert:text},selection:{anchor:keepPos?Math.min(sel,text.length):0},annotations:Remote.of(true),scrollIntoView:!keepPos});
+  if(!keepPos)v.scrollDOM.scrollTop=0;
+}
+// keep every pane that shows the same note in step
+function syncPanes(n,except){for(const pn of panes)if(pn!==except&&pn.note===n){if(pn.view)setEditor(n.body,true,pn.view);if(pn.mode==='read')renderRead(pn)}}
+function caret(){if(Ed){const h=Ed.state.selection.main.head,l=Ed.state.doc.lineAt(h);return{pos:h,ln:l.number,col:h-l.from+1}}
+  const t=TA();if(!t)return{pos:0,ln:1,col:1};const pre=t.value.slice(0,t.selectionStart);return{pos:t.selectionStart,ln:pre.split('\n').length,col:t.selectionStart-pre.lastIndexOf('\n')}}
+function edFocus(){Ed?Ed.focus():TA()&&TA().focus()}
+function insertAtCursor(text){if(Ed){const r=Ed.state.selection.main;Ed.dispatch({changes:{from:r.from,to:r.to,insert:text},selection:{anchor:r.from+text.length}});Ed.focus()}else{const t=TA();t.setRangeText(text,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'))}}
+function onEdit(pn=P){const n=pn.note;if(!n)return;n.body=pn.view?pn.view.state.doc.toString():pn.host.firstChild.value;n.dirty=true;save(n);syncPanes(n,pn);modeline();clearTimeout(tTree);tTree=setTimeout(renderTree,700)}
+
+async function pasteImages(files){
+  if(!(B&&B.kind==='fs'))return msg('Pasting images needs the desktop app with a folder open');
+  for(const f of files){
+    const ext=(f.name&&f.name.includes('.')?f.name.split('.').pop():(f.type.split('/')[1]||'png')).toLowerCase().replace('jpeg','jpg');
+    const d=new Date(),pad=n=>String(n).padStart(2,'0'),stamp=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    let name=f.name&&!/^image\.\w+$/i.test(f.name)?f.name.replace(/[\/\\:*?"<>|]/g,'-'):`Pasted image ${stamp}.${ext}`;
+    let path='attachments/'+name,i=1;while(await desk.fs.exists(FsB.abs(path)))path=`attachments/${name.replace(/(\.\w+)$/,` ${i++}$1`)}`;
+    try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+      await desk.fs.mkdir(FsB.abs('attachments'),{recursive:true});await desk.fs.writeFile(FsB.abs(path),b64,'base64');
+      (FsB.files||(FsB.files=[])).push(path);insertAtCursor(`![[${path.split('/').pop()}]]\n`);msg('Saved '+path)}
+    catch(e){msg('Could not save image: '+e.message)}
+  }
+}
+
+let EXT=null;
+function buildEditor(){
+  if(!CM)return;
+  const {EditorView,EditorState,Compartment,Prec,keymap,Decoration,ViewPlugin,WidgetType,drawSelection,defaultKeymap,history,historyKeymap,indentWithTab,
+    syntaxTree,HighlightStyle,syntaxHighlighting,indentUnit,markdown,markdownLanguage,languages,closeBrackets,closeBracketsKeymap,autocompletion,completionKeymap,searchKeymap,tags:t,Annotation}=CM;
+  Remote=Annotation.define();
+  const hl=HighlightStyle.define([
+    {tag:t.heading,class:'th'},{tag:t.strong,class:'tsg'},{tag:t.emphasis,class:'tem'},{tag:t.strikethrough,class:'tsk'},
+    {tag:[t.link,t.url],class:'tlk'},{tag:t.monospace,class:'tic'},{tag:t.quote,class:'tq'},{tag:[t.processingInstruction,t.contentSeparator,t.labelName],class:'tm'},
+    {tag:[t.keyword,t.controlKeyword,t.moduleKeyword,t.operatorKeyword,t.modifier],class:'c-kw'},{tag:[t.string,t.special(t.string),t.regexp,t.character],class:'c-str'},
+    {tag:[t.number,t.bool,t.atom,t.null,t.unit],class:'c-num'},{tag:[t.comment,t.lineComment,t.blockComment,t.docComment],class:'c-com'},
+    {tag:[t.function(t.variableName),t.function(t.propertyName),t.function(t.definition(t.variableName)),t.macroName],class:'c-fn'},
+    {tag:[t.typeName,t.className,t.namespace,t.standard(t.typeName),t.tagName],class:'c-typ'},{tag:[t.operator,t.punctuation,t.bracket,t.derefOperator],class:'c-op'},
+    {tag:[t.propertyName,t.attributeName],class:'c-prop'},{tag:[t.definition(t.variableName),t.self,t.special(t.variableName)],class:'c-def'},{tag:[t.meta,t.annotation],class:'c-meta'}
+  ]);
+  class Img extends WidgetType{constructor(s,w,a){super();this.s=s;this.w=w;this.a=a}eq(o){return o.s===this.s&&o.w===this.w}toDOM(){return imgEl(this.s,this.w,this.a)}ignoreEvent(){return false}}
+  class Pdf extends WidgetType{constructor(t){super();this.t=t}eq(o){return o.t===this.t}toDOM(){return pdfEl(this.t,true)}ignoreEvent(){return true}}
+  class Txt extends WidgetType{constructor(x,c){super();this.x=x;this.c=c}eq(o){return o.x===this.x}toDOM(){const s=document.createElement('span');s.className=this.c;s.textContent=this.x;return s}}
+  class Box extends WidgetType{constructor(on,at){super();this.on=on;this.at=at}eq(o){return o.on===this.on&&o.at===this.at}
+    toDOM(v){const s=document.createElement('span');s.className='cm-box'+(this.on?' on':'');s.textContent=this.on?'✓':'';s.onmousedown=e=>{e.preventDefault();v.dispatch({changes:{from:this.at+1,to:this.at+2,insert:this.on?' ':'x'}})};return s}ignoreEvent(){return true}}
+  class Mth extends WidgetType{constructor(t,d,at){super();this.t=t;this.d=d;this.at=at}eq(o){return o.t===this.t&&o.d===this.d}
+    toDOM(v){const e=document.createElement(this.d?'div':'span');e.className=this.d?'cm-math cm-mathd':'cm-math';e.innerHTML=tex(this.t,this.d);
+      e.addEventListener('mousedown',ev=>{ev.preventDefault();v.dispatch({selection:{anchor:this.at}});v.focus()});return e}ignoreEvent(){return true}}
+  const hide=Decoration.replace({}),ln=c=>Decoration.line({class:c}),mk=c=>Decoration.mark({class:c});
+  const CODE=new Set(['InlineCode','FencedCode','CodeBlock','CodeText','CodeInfo','CodeMark']);
+  const BLK=new WeakMap();function allBlk(doc){let r=BLK.get(doc);if(!r){r=[];const s=doc.toString(),re=/\$\$([\s\S]+?)\$\$/g;let m;while((m=re.exec(s)))r.push([m.index,m.index+m[0].length]);BLK.set(doc,r)}return r}
+  function decos(view){
+    const st=view.state,doc=st.doc,act=new Set();
+    for(const r of st.selection.ranges){const a=doc.lineAt(r.from).number,b=doc.lineAt(r.to).number;for(let i=a;i<=b;i++)act.add(i)}
+    const isAct=p=>act.has(doc.lineAt(p).number),out=[],tree=syntaxTree(st);
+    const add=(f,to,d)=>{if(to>=f)out.push(d.range(f,to))};
+    const mathR=[];
+    for(const{from,to}of view.visibleRanges){
+      { // inline $...$ (block $$ is handled by the block field)
+        const lf=doc.lineAt(from).from,txt=doc.sliceString(lf,doc.lineAt(to).to);
+        const blk=allBlk(doc).filter(r=>r[1]>lf&&r[0]<lf+txt.length);
+        blk.forEach(r=>mathR.push(r));
+        let m;MATH_INL.lastIndex=0;while((m=MATH_INL.exec(txt))){const a=lf+m.index+m[1].length,b=a+m[2].length+2;
+          if(blk.some(r=>a<r[1]&&b>r[0]))continue;
+          let inCode=false;for(let x=tree.resolveInner(a+1,1);x;x=x.parent)if(CODE.has(x.name)){inCode=true;break}if(inCode)continue;
+          mathR.push([a,b]);
+          if(isAct(a))add(a,b,mk('cm-mathraw'));else add(a,b,Decoration.replace({widget:new Mth(m[2],0,a+1)}))}
+      }
+      const inMath=p=>mathR.some(r=>p>=r[0]&&p<r[1]);
+      tree.iterate({from,to,enter(n){
+        const nm=n.name;
+        if(/^ATXHeading(\d)/.test(nm)){const l=doc.lineAt(n.from);out.push(ln('cm-h'+nm.slice(-1)).range(l.from))}
+        else if(nm==='HeaderMark'){if(!isAct(n.from)&&doc.sliceString(n.to,n.to+1)===' ')add(n.from,n.to+1,hide)}
+        else if(nm==='EmphasisMark'||nm==='StrikethroughMark'){if(!isAct(n.from)&&!inMath(n.from))add(n.from,n.to,hide)}
+        else if(nm==='InlineCode'){add(n.from,n.to,mk('cm-ic'));if(!isAct(n.from)){const c=n.node.getChildren('CodeMark');for(const m of c)add(m.from,m.to,hide)}return false}
+        else if(nm==='FencedCode'){const a=doc.lineAt(n.from).number,b=doc.lineAt(n.to).number;
+          for(let i=a;i<=b;i++){const l=doc.line(i);out.push(ln('cm-cb'+(i===a?' cm-cbt':'')+(i===b?' cm-cbb':'')+(i===a||i===b?' cm-cbf':'')).range(l.from))}
+          const info=n.node.getChild('CodeInfo');if(info&&!isAct(n.from))add(info.from,info.to,mk('cm-lang'));
+          return true}
+        else if(nm==='Blockquote'){const a=doc.lineAt(n.from).number,b=doc.lineAt(n.to).number,l1=doc.line(a),cm=CO_RE.exec(l1.text);
+          if(!cm){for(let i=a;i<=b;i++)out.push(ln('cm-bq').range(doc.line(i).from))}
+          else{const[c,ic]=coOf(cm[1]),sty={style:'--co:'+c};
+            for(let i=a;i<=b;i++)out.push(Decoration.line({class:'cm-bq cm-co'+(i===a?' cm-cot':'')+(i===b?' cm-cob':''),attributes:sty}).range(doc.line(i).from));
+            const ms=l1.from+l1.text.indexOf('[!'),me=l1.text.length-cm[3].length+l1.from;
+            if(!isAct(l1.from))add(ms,me,Decoration.replace({widget:new Txt(ic+' '+(cm[3]?'':coName(cm[1])),'cm-coh')}));
+            else add(ms,ms+cm[1].length+3+cm[2].length,mk('cm-com'));
+            if(cm[3])add(me,l1.to,mk('cm-cotitle'))}}
+        else if(nm==='QuoteMark'){if(!isAct(n.from))add(n.from,Math.min(n.to+(doc.sliceString(n.to,n.to+1)===' '?1:0),doc.lineAt(n.from).to),hide)}
+        else if(nm==='HorizontalRule'){out.push(ln('cm-hr').range(doc.lineAt(n.from).from));if(!isAct(n.from))add(n.from,n.to,hide)}
+        else if(nm==='Image'){if(!isAct(n.from)){const u=n.node.getChild('URL');const txt=doc.sliceString(n.from,n.to),alt=(txt.match(/^!\[([^\]]*)\]/)||[])[1]||'';
+            if(u){const w=(alt.match(/\|(\d+)$/)||[])[1];add(n.from,n.to,Decoration.replace({widget:new Img(doc.sliceString(u.from,u.to),w,alt.replace(/\|\d+$/,''))}))}}return false}
+        else if(nm==='Link'){const kids=[];let c=n.node.firstChild;while(c){kids.push(c);c=c.nextSibling}
+          const marks=kids.filter(k=>k.name==='LinkMark'),url=kids.find(k=>k.name==='URL');
+          if(marks.length>=2)add(marks[0].to,marks[1].from,mk('cm-lk'));
+          if(!isAct(n.from)&&url&&marks.length>=2){add(marks[0].from,marks[0].to,hide);add(marks[1].from,n.to,hide)}return false}
+        else if(nm==='ListMark'){const p=n.node.parent&&n.node.parent.parent;if(!isAct(n.from)&&p&&p.name==='BulletList'&&!/^\s*[-*+] \[[ xX]\]/.test(doc.lineAt(n.from).text))add(n.from,n.to,Decoration.replace({widget:new Txt('•','cm-bul')}))}
+        else if(nm==='TaskMarker'){const on=/x/i.test(doc.sliceString(n.from,n.to));if(!isAct(n.from)){const lm=doc.lineAt(n.from);const m=/^(\s*)([-*+] )/.exec(lm.text);if(m)add(lm.from+m[1].length,lm.from+m[1].length+2,hide);add(n.from,n.to,Decoration.replace({widget:new Box(on,n.from)}))}
+          if(on)out.push(ln('cm-done').range(doc.lineAt(n.from).from))}
+      }});
+      // wiki links, embeds and tags (not parsed by the markdown grammar)
+      const text=doc.sliceString(from,to),re=/(!?)\[\[([^\]\n]+?)\]\]|(^|[\s(])#([A-Za-z][\w\-\/]*)/g;let m;
+      while((m=re.exec(text))){const s=from+m.index;const nd=tree.resolveInner(s+(m[3]!=null?m[3].length:0)+1,1);let inCode=false;for(let x=nd;x;x=x.parent)if(CODE.has(x.name)){inCode=true;break}if(inCode)continue;
+        if(m[4]!=null){const a=s+m[3].length;add(a,a+1+m[4].length,mk('cm-tag'));continue}
+        const e=s+m[0].length,inner=m[2],[target,alias]=inner.split('|');const active=isAct(s);
+        if(m[1]&&/\.pdf$/i.test(target.trim())&&!active){add(s,e,Decoration.replace({widget:new Pdf(target.trim())}));continue}
+        if(m[1]){if(IMG_RE.test(target.trim())){if(!active)add(s,e,Decoration.replace({widget:new Img(target.trim(),/^\d+$/.test(alias||'')?alias:null,target.trim())}));else add(s,e,mk('cm-emb'))}else add(s,e,mk('cm-emb'));continue}
+        const ex=!!find(target.split('#')[0]);
+        if(active){add(s,e,Decoration.mark({class:'cm-wlraw'+(ex?'':' miss'),attributes:{'data-n':target.split('#')[0].trim()}}));continue}
+        add(s,s+2,hide);
+        if(alias!=null){add(s+2,s+3+target.length,hide);add(s+3+target.length,e-2,Decoration.mark({class:'cm-wl'+(ex?'':' miss'),attributes:{'data-n':target.split('#')[0].trim()}}))}
+        else add(s+2,e-2,Decoration.mark({class:'cm-wl'+(ex?'':' miss'),attributes:{'data-n':target.split('#')[0].trim()}}));
+        add(e-2,e,hide)}
+    }
+    out.sort((a,b)=>a.from-b.from||a.value.startSide-b.value.startSide);
+    // drop replace ranges that overlap an earlier replace
+    let end=-1;const fin=[];for(const r of out){const rep=r.value.spec&&(r.value.spec.widget||r.value===hide);if(rep||r.value.point){if(r.from<end&&r.to>r.from)continue;if(r.to>r.from)end=Math.max(end,r.to)}fin.push(r)}
+    return Decoration.set(fin,true);
+  }
+  const live=ViewPlugin.fromClass(class{constructor(v){this.decorations=decos(v)}update(u){if(u.docChanged||u.viewportChanged||u.selectionSet||u.transactions.some(t=>t.reconfigured))this.decorations=decos(u.view)}},{decorations:v=>v.decorations});
+
+  function wikiComplete(ctx){
+    const m=ctx.matchBefore(/!?\[\[[^\]\n|]*$/);if(!m)return null;const emb=m.text[0]==='!',start=m.from+(emb?3:2);
+    const after=ctx.state.sliceDoc(ctx.pos,ctx.pos+2)===']]';
+    const apply=(lbl)=>(view,c,from,to)=>{const end=after?to+2:to;view.dispatch({changes:{from,to:end,insert:lbl+']]'},selection:{anchor:from+lbl.length+2}})};
+    let opts=notes.filter(n=>n!==cur).map(n=>({label:base(n.path),detail:n.path.includes('/')?n.path.replace(/[^\/]*$/,''):'',apply:apply(base(n.path)),boost:0}));
+    if(emb)opts=(FsB.files||[]).filter(p=>IMG_RE.test(p)).map(p=>({label:p.split('/').pop(),detail:'image',apply:apply(p.split('/').pop())})).concat(opts);
+    return{from:start,options:opts,validFor:/^[^\]\n|]*$/};
+  }
+  const wrap=EditorView.inputHandler.of((view,from,to,text)=>{
+    if(from===to||!['*','_','~','=','`'].includes(text))return false;
+    view.dispatch(view.state.changeByRange(r=>r.empty?{range:r}:{changes:[{from:r.from,insert:text},{from:r.to,insert:text}],range:CM.EditorSelection.range(r.from+1,r.to+1)}));return true});
+  window.__spell=new Compartment();
+  // tables and HTML blocks render in place (block widgets must come from a state field)
+  class BlockW extends WidgetType{constructor(h,at,k){super();this.h=h;this.at=at;this.k=k}eq(o){return o.h===this.h&&o.at===this.at}
+    toDOM(v){const d=document.createElement('div');d.className='cm-blk cm-'+this.k;d.innerHTML=this.h;hydrate(d);
+      d.addEventListener('mousedown',e=>{const a=e.target.closest('a.wl');e.preventDefault();if(a){goTo(a.dataset.n);return}v.dispatch({selection:{anchor:this.at}});v.focus()});return d}
+    ignoreEvent(){return true}}
+  function blockDecos(st){const out=[],sel=st.selection.ranges,tree=CM.ensureSyntaxTree(st,st.doc.length,150)||syntaxTree(st);
+    // <div …> … </div> spanning several lines (blank lines and markdown inside) renders as one box
+    const covered=[];{const txt=st.doc.toString(),re=/^[ \t]*<div\b[^>\n]*>/gim;let m;
+      while((m=re.exec(txt))){const a=m.index,eol=txt.indexOf('\n',a),first=txt.slice(a,eol<0?txt.length:eol);if(/<\/div>/i.test(first))continue;
+        let inCode=false;for(let x=tree.resolveInner(a+1,1);x;x=x.parent)if(CODE.has(x.name)){inCode=true;break}if(inCode)continue;
+        const c=/^[ \t]*<\/div>[ \t]*$/im.exec(txt.slice(a+m[0].length));if(!c)continue;const b=a+m[0].length+c.index+c[0].length;
+        covered.push([a,b]);re.lastIndex=b;const l1=st.doc.lineAt(a),l2=st.doc.lineAt(b);if(sel.some(r=>r.to>=l1.from&&r.from<=l2.to))continue;
+        const w=new BlockW(md(st.doc.sliceString(l1.from,l2.to)),l1.from,'html');w.cov=1;out.push(Decoration.replace({widget:w,block:true}).range(l1.from,l2.to))}}
+    tree.iterate({enter(n){if(n.name==='Table'||n.name==='HTMLBlock'){if(covered.some(c=>n.from<c[1]&&n.to>c[0]))return false;
+      const l1=st.doc.lineAt(n.from),l2=st.doc.lineAt(Math.max(n.from,n.to-(st.doc.sliceString(n.to-1,n.to)==='\n'?1:0)));
+      if(!sel.some(r=>r.to>=l1.from&&r.from<=l2.to)){const src=st.doc.sliceString(l1.from,l2.to);
+        out.push(Decoration.replace({widget:new BlockW(md(src),l1.from,n.name==='Table'?'table':'html'),block:true}).range(l1.from,l2.to))}
+      return false}
+      if(n.name==='FencedCode'){const info=n.node.getChild('CodeInfo'),lang=info?st.doc.sliceString(info.from,info.to).trim().toLowerCase():'';
+        if(/^(plot3d|plot|functionplot|graph)$/.test(lang)){const l1=st.doc.lineAt(n.from),l2=st.doc.lineAt(n.to);
+          if(!sel.some(r=>r.to>=l1.from&&r.from<=l2.to)){const body=st.doc.sliceString(l1.to+1,Math.max(l1.to+1,l2.from-1));let h;try{h=lang==='plot3d'?PLOT3D.html(body):PLOT.svg(body)}catch(e){h='<pre class="pl-err">'+esc(e.message)+'</pre>'}
+            out.push(Decoration.replace({widget:new BlockW(h,l1.from,'plot'),block:true}).range(l1.from,l2.to))}}
+        return false}}});
+    // $$ display maths $$ (outside code), rendered unless the cursor is inside it
+    const txt=st.doc.toString();let m;MATH_BLOCK.lastIndex=0;
+    while((m=MATH_BLOCK.exec(txt))){const a=m.index,b=a+m[0].length;
+      let inCode=false;for(let x=tree.resolveInner(a+1,1);x;x=x.parent)if(CODE.has(x.name)){inCode=true;break}if(inCode)continue;
+      const l1=st.doc.lineAt(a),l2=st.doc.lineAt(b);
+      if(sel.some(r=>r.to>=a&&r.from<=b))continue;
+      if(out.some(r=>r.from<=l2.to&&r.to>=l1.from))continue;
+      const own=l1.from===a&&l2.to===b;   // alone on its lines -> block; mixed with text -> inline display widget
+      out.push(Decoration.replace(own?{widget:new Mth(m[1],1,a+2),block:true}:{widget:new Mth(m[1],1,a+2)}).range(a,b))}
+    const keep=out.filter(r=>(r.value.widget&&r.value.widget.cov)||!covered.some(c=>r.from>=c[0]&&r.to<=c[1]));
+    keep.sort((x,y)=>x.from-y.from);
+    return Decoration.set(keep,true)}
+  const blocks=CM.StateField.define({create:blockDecos,update(v,tr){return tr.docChanged||tr.selection||tr.annotation(Remote)?blockDecos(tr.state):v},provide:f=>EditorView.decorations.from(f)});
+  const wikiSrc=ViewPlugin.fromClass(class{constructor(v){this.decorations=this.b(v)}update(u){if(u.docChanged||u.viewportChanged)this.decorations=this.b(u.view)}
+    b(v){const out=[];for(const{from,to}of v.visibleRanges){const t=v.state.doc.sliceString(from,to),re=/!?\[\[[^\]\n]+\]\]|(?:^|\s)#[A-Za-z][\w\-\/]*/g;let m;while((m=re.exec(t))){const a=from+m.index+(m[0][0]===' '||m[0][0]==='\n'?1:0);out.push(Decoration.mark({class:m[0].includes('[[')?'cm-wlraw':'cm-tag'}).range(a,from+m.index+m[0].length))}}return Decoration.set(out,true)}},{decorations:v=>v.decorations});
+  // vim-style "~" under the last line, in the line-number column (source mode and code files)
+  const tildes=ViewPlugin.fromClass(class{constructor(v){this.el=document.createElement('div');this.el.className='cm-tildes';this.el.setAttribute('aria-hidden','true');this.el.textContent='~\n'.repeat(120);v.scrollDOM.appendChild(this.el);this.place(v)}
+    update(u){if(u.docChanged||u.geometryChanged||u.viewportChanged||u.heightChanged)this.place(u.view)}
+    place(v){v.requestMeasure({read:()=>{const g=v.dom.querySelector('.cm-gutters');return{top:v.lineBlockAt(v.state.doc.length).bottom+(v.documentTop-v.contentDOM.getBoundingClientRect().top)+v.contentDOM.offsetTop,w:g?g.offsetWidth:0,lh:v.defaultLineHeight}},
+      write:m=>{Object.assign(this.el.style,{top:m.top+'px',width:m.w+'px',lineHeight:m.lh+'px'})}})}
+    destroy(){this.el.remove()}});
+  window.__mode=new Compartment();window.__modes={live:[blocks,live],source:[CM.lineNumbers(),CM.highlightActiveLineGutter(),wikiSrc,tildes],code:[CM.lineNumbers(),CM.highlightActiveLineGutter(),CM.highlightActiveLine(),tildes]};
+  window.__lang=new Compartment();window.__ind=new Compartment();window.__md=markdown({base:markdownLanguage,codeLanguages:languages});
+  EXT=[window.__mode.of(window.__modes[S.edmode==='source'?'source':'live']),
+    history(),drawSelection(),EditorView.lineWrapping,window.__ind.of([indentUnit.of('  '),EditorState.tabSize.of(2)]),
+    window.__lang.of(window.__md),
+    markdownLanguage.data.of({closeBrackets:{brackets:['(','[','{',"'",'"','`']}}),
+    syntaxHighlighting(hl),closeBrackets(),autocompletion({override:[wikiComplete],icons:false,activateOnTyping:true}),
+    wrap,
+    keymap.of([...closeBracketsKeymap,...completionKeymap,...searchKeymap,...historyKeymap,indentWithTab,...defaultKeymap]),
+    window.__spell.of(EditorView.contentAttributes.of({spellcheck:String(!!S.spell)})),
+    EditorView.updateListener.of(u=>{const pn=panes.find(q=>q.view===u.view);if(!pn)return;if(u.docChanged&&!u.transactions.some(t=>t.annotation(Remote)))onEdit(pn);else if(u.selectionSet&&pn===P)modeline()}),
+    EditorView.domEventHandlers({
+      paste(e){const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(!fs.length)return false;e.preventDefault();pasteImages(fs);return true},
+      drop(e,v){const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/^image\//.test(f.type));if(!fs.length)return false;e.preventDefault();
+        const p=v.posAtCoords({x:e.clientX,y:e.clientY});if(p!=null)v.dispatch({selection:{anchor:p}});pasteImages(fs);return true},
+      mousedown(e){const a=e.target.closest('.cm-wl,.cm-wlraw');if(a&&(a.classList.contains('cm-wl')||e.metaKey||e.ctrlKey)){e.preventDefault();goTo(a.dataset.n);return true}
+        const l=e.target.closest('.cm-lk');if(l&&(e.metaKey||e.ctrlKey)){const v=EditorView.findFromDOM(l);const pos=v.posAtDOM(l);const line=v.state.doc.lineAt(pos).text;const mm=line.slice(pos-v.state.doc.lineAt(pos).from).match(/\]\((https?:[^)\s]+)/);if(mm){e.preventDefault();desk&&desk.openExternal?desk.openExternal(mm[1]):window.open(mm[1],'_blank','noopener');return true}}return false}
+    })
+  ];
+}
+function applyMode(){const src=S.edmode==='source';$('panes')&&$('panes').classList.toggle('src',src);
+  if(window.__mode)for(const pn of panes)if(pn.view&&!isCode(pn===P?cur:pn.note))pn.view.dispatch({effects:window.__mode.reconfigure(window.__modes[src?'source':'live'])})}
+// switch a pane's editor between markdown (live preview) and code (line numbers + that language's highlighting)
+async function applyKind(pn){const v=pn&&pn.view;if(!v||!window.__lang)return;const n=pn===P?cur:pn.note,code=isCode(n),fname=n?n.path.split('/').pop():'',want=code?'code:'+fname.toLowerCase():'md';
+  pn.el&&pn.el.classList.toggle('codefile',code);if(pn.kind===want)return;pn.kind=want;
+  v.dispatch({effects:[window.__mode.reconfigure(window.__modes[code?'code':(S.edmode==='source'?'source':'live')]),
+    window.__ind.reconfigure(code?[CM.indentUnit.of('    '),CM.EditorState.tabSize.of(4)]:[CM.indentUnit.of('  '),CM.EditorState.tabSize.of(2)]),
+    window.__spell.reconfigure(CM.EditorView.contentAttributes.of({spellcheck:String(!code&&!!S.spell)})),
+    window.__lang.reconfigure(code?[]:window.__md)]});
+  if(code){const d=CM.LanguageDescription.matchFilename(CM.languages,fname)||(/^makefile$/i.test(fname)?null:null);if(!d)return;let L;try{L=await d.load()}catch(e){return}
+    if(pn.kind===want)v.dispatch({effects:window.__lang.reconfigure(L)})}}
+function toggleSource(){S.edmode=S.edmode==='source'?'live':'source';applyS();if(!$('set').hidden)settingsUI();if(mode==='read'){mode='edit';show()}msg(S.edmode==='source'?'Source mode: plain markdown with line numbers (alt-m to go back)':'Live preview');edFocus()}
+/* ---------- panes (split view) ---------- */
+const panes=[];let P=null;
+function makePane(){
+  const el=document.createElement('section');el.className='pane';
+  el.innerHTML='<div class="ed" hidden></div><article class="prev" hidden></article><div class="pempty" hidden>empty pane · ctrl-k to find a note · alt-q to close it</div>';
+  const pn={el,host:el.querySelector('.ed'),prev:el.querySelector('.prev'),empty:el.querySelector('.pempty'),view:null,note:null,mode:'edit',pdf:null,pdfBox:null};
+  if(CM&&EXT)pn.view=new CM.EditorView({parent:pn.host,state:CM.EditorState.create({doc:'',extensions:EXT})});
+  else{const t=document.createElement('textarea');t.className='ta';t.spellcheck=false;pn.host.appendChild(t);t.addEventListener('input',()=>onEdit(pn));t.addEventListener('keyup',()=>modeline())}
+  el.addEventListener('focusin',()=>activate(pn));el.addEventListener('mousedown',()=>activate(pn));
+  pn.prev.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.classList.contains('wl')){e.preventDefault();activate(pn);goTo(a.dataset.n)}else if(!/^https?:\/\//.test(a.getAttribute('href')||''))e.preventDefault();else if(desk&&desk.openExternal){e.preventDefault();desk.openExternal(a.getAttribute('href'))}});
+  pn.prev.addEventListener('dblclick',()=>{activate(pn);toggleRead()});
+  panes.push(pn);return pn;
+}
+function activate(pn){if(P===pn)return;if(P){P.note=cur;if(mode!=='graph')P.mode=mode}P=pn;cur=pn.note;Ed=pn.view;if(mode!=='graph')mode=pn.mode;
+  for(const q of panes)q.el.classList.toggle('act',q===pn);renderTree();modeline()}
+function split(dir){
+  if(panes.length>=4)return msg('Four panes is the limit');
+  if(mode==='graph')graph();
+  const box=$('panes');if(panes.length===1)box.classList.toggle('col',dir==='down');
+  const n=cur,m=mode,pn=makePane();box.insertBefore(pn.el,P.el.nextSibling);panes.splice(panes.indexOf(pn),1);panes.splice(panes.indexOf(P)+1,0,pn);
+  activate(pn);mode=m==='read'?'read':'edit';open(n);msg(`Split ${dir==='down'?'below':'right'} · alt-q closes a pane · alt-arrows move between panes`);
+}
+async function closePane(){
+  if(cur)await save(cur,true);
+  if(panes.length===1){if(mode==='graph')graph();open(null);return msg('Cleared')}
+  const i=panes.indexOf(P),gone=P;panes.splice(i,1);gone.el.remove();if(gone.view)gone.view.destroy();P=null;
+  activate(panes[Math.max(0,i-1)]);show();edFocus();
+}
+async function openPdf(path){if(cur)await save(cur,true);if(mode==='graph')mode=P.mode||'edit';cur=null;P.note=null;P.pdf=path;renderTree();show()}
+function cyclePane(d){if(panes.length<2)return;activate(panes[(panes.indexOf(P)+d+panes.length)%panes.length]);show();if(cur&&mode==='edit')edFocus()}
+
+/* ================= git sync (desktop app only) ================= */
+const Git={on:false,state:'',last:0,busy:false,paused:false,tp:0,tq:0,
+  ok(){return !!(desk&&desk.childProcess&&B&&B.kind==='fs')},
+  async run(cmd,long){
+    const net=/\b(push|pull|fetch|clone)\b|repo create/.test(cmd);
+    const r=await desk.childProcess.exec(cmd,{cwd:FsB.root,timeout:net||long?1800000:120000});
+    if(r.code!==0){const out=((r.stderr||'')+'\n'+(r.stdout||'')).replace(/\r/g,'\n');
+      const lines=out.split('\n').map(x=>x.trim()).filter(x=>x&&!/\d+%\s*\(\d+\/\d+\)|^Uploading LFS|^Downloading LFS|^Counting objects|^Compressing objects|^Writing objects|^Enumerating|^Delta compression|^Total \d/.test(x));
+      const key=lines.filter(x=>/error|fatal|reject|denied|hint|failed|refus|conflict|unrelated|exceed|quota|large|timed out|could not|unable/i.test(x));
+      const e=new Error((key.length?key:lines).slice(0,3).join(' · ')||(r.signal?'timed out':'exit '+r.code));e.out=out;throw e}
+    return(r.stdout||'').trim()},
+  label(){if(!this.on&&!this.state)return '';if(this.state)return this.state;if(!this.last)return 'git';const m=Math.round((Date.now()-this.last)/60000);return 'git ✓ '+(m<1?'now':m<60?m+'m':Math.round(m/60)+'h')},
+  set(s){this.state=s;modeline()},
+  async ensureProxy(){if(!this.ok())return;const want=(S.gitProxy||'').trim();
+    const have=await this.run('git config --global --get http.proxy').catch(()=>'');
+    if(want&&have!==want){await this.run(`git config --global http.proxy ${want}`).catch(()=>{});await this.run(`git config --global https.proxy ${want}`).catch(()=>{})}
+    else if(!want&&have){await this.run('git config --global --unset http.proxy').catch(()=>{});await this.run('git config --global --unset https.proxy').catch(()=>{})}},
+  async detect(){
+    clearInterval(this.tp);clearInterval(this.tq);this.on=false;this.paused=false;this.state='';
+    if(!this.ok())return modeline();
+    await this.ensureProxy();
+    try{const top=await this.run('git rev-parse --show-toplevel');const remote=await this.run('git remote get-url origin').catch(()=>'');
+      if(!remote){this.state='';return modeline()}
+      store.lastRemote=remote;persist();
+      this.on=true;this.state='';this.schedule();this.pull();
+    }catch(e){modeline()}
+  },
+  schedule(){clearInterval(this.tp);clearInterval(this.tq);if(!this.on||!S.gitAuto)return;
+    this.tp=setInterval(()=>this.pull(),Math.max(15,S.gitPull)*1000);this.tq=setInterval(()=>this.sync(),Math.max(1,S.gitPush)*60000)},
+  async flush(){for(const n of notes)if(n.dirty)await save(n,true)},
+  async upstream(){return this.run('git rev-parse --abbrev-ref --symbolic-full-name @{u}').then(()=>true,()=>false)},
+  async branch(){return(await this.run('git branch --show-current').catch(()=>''))||'main'},
+  // does GitHub actually have this branch yet? (an empty or half-uploaded repo does not)
+  async remoteHas(br){return!!(await this.run(`git ls-remote --heads origin ${br}`).catch(()=>'')).trim()},
+  async head(){return this.run('git rev-parse HEAD').catch(()=>'')},
+  async after(before){if(before!==await this.head())await rescan().catch(()=>{})},
+  // light pull every minute: fast-forward only, never touches your local edits
+  async pull(){
+    if(!this.on||this.busy||this.paused||document.hidden)return;this.busy=true;
+    try{const br=await this.branch();if(!await this.remoteHas(br))return;await this.run('git fetch --quiet origin');
+      if(!await this.upstream())await this.run(`git branch --quiet --set-upstream-to=origin/${br}`).catch(()=>{});
+      const behind=+(await this.run('git rev-list --count HEAD..@{u}'));if(!behind){this.last=this.last||Date.now();return}
+      const before=await this.head();
+      try{await this.flush();await this.run('git merge --ff-only --quiet @{u}');await this.after(before);msg(`Pulled ${behind} change${behind>1?'s':''} from GitHub`);this.last=Date.now()}
+      catch(e){this.busy=false;return this.sync()} // diverged or local edits in the way: do a full commit + rebase
+    }catch(e){this.fail(e)}finally{this.busy=false;modeline()}
+  },
+  // full sync every 10 min (and on demand): commit, rebase onto GitHub, push
+  async sync(manual){
+    if(!this.ok())return manual&&msg('Git sync works in the desktop app with a folder open');
+    if(!this.on){if(manual)msg('This folder is not connected to GitHub yet: run "git: set up GitHub sync"');return}
+    if(this.busy)return manual&&msg('Sync already running…');
+    this.busy=true;this.paused=false;this.set('git ↑');
+    try{await this.flush();
+      await guardBig().catch(()=>{});
+      if(await this.run('git status --porcelain')){await this.run('git add -A');await this.run(`git commit --quiet -m "vault: ${stamp()}"`).catch(e=>{if(!/nothing|no changes/i.test(e.out||'')&&(e.out||'').trim())throw e})}
+      const br=await this.branch();
+      if(await this.remoteHas(br)){const before=await this.head();await this.run(`git pull --rebase --quiet origin ${br}`);await this.after(before);
+        await this.run(`git branch --quiet --set-upstream-to=origin/${br}`).catch(()=>{});
+        const ahead=+(await this.run(`git rev-list --count origin/${br}..HEAD`));if(ahead)await this.run(`git push --quiet -u origin ${br}`)}
+      else{msg('First upload to GitHub … (big attachments can take a while)');await this.run(`git push --quiet -u origin ${br}`)}
+      this.last=Date.now();this.state='';if(manual)msg('Synced with GitHub')}
+    catch(e){await this.fail(e)}finally{this.busy=false;modeline()}
+  },
+  async fail(e){const m=(e.out||e.message||'')+'';
+    if(/CONFLICT|could not apply|Resolve all conflicts|rebase/i.test(m)){await this.run('git rebase --abort').catch(()=>{});await rescan().catch(()=>{});
+      this.paused=true;this.state='git ✗ conflict';msg('Sync paused: the same note changed here and on GitHub. Your files are untouched. Fix it with "git pull" in a terminal, then run "git: sync now".')}
+    else if(/Could not resolve host|unable to access|Network|timed out/i.test(m)){this.state='git · offline';msg('GitHub unreachable, will retry: '+e.message+(/127\.0\.0\.1|proxy/i.test(m)?' — is your VPN running?':''))}
+    else{this.state='git !';msg('Git: '+e.message)}
+    modeline()}
+};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+setInterval(()=>{if(Git.on)modeline()},30000);
+async function findGh(){for(const g of['gh','/opt/homebrew/bin/gh','/usr/local/bin/gh','/usr/bin/gh']){try{await Git.run(`"${g}" auth status`);return g}catch(e){if(/not logged/i.test(e.out||''))return 'nologin:'+g}}return null}
+const ask=(label,initial='')=>new Promise(res=>{prompt(label,{initial,submit:v=>res(v.value.trim())});const s=mbState;const t=setInterval(()=>{if(mbState!==s){clearInterval(t);setTimeout(()=>res(null),50)}},200)});
+const webUrl=u=>u.replace(/^git@github\.com:/,'https://github.com/').replace(/\.git$/,'');
+async function gitRepoCmd(fn){if(!Git.ok())return msg(desk&&desk.fs?'Open a folder first (alt-o)':'GitHub sync needs the desktop app');return fn()}
+function gitShow(){gitRepoCmd(async()=>{const u=await Git.run('git remote get-url origin').catch(()=>'');if(!u)return msg('Not connected to any repo — run "git: set up GitHub sync"');
+  const w=webUrl(u);msg('Syncing to '+w);navigator.clipboard&&navigator.clipboard.writeText(w).then(()=>msg('Syncing to '+w+' (link copied)'),()=>{})})}
+function gitChange(){gitRepoCmd(async()=>{
+  const old=await Git.run('git remote get-url origin').catch(()=>'');const gh=await findGh();const canMake=gh&&!gh.startsWith('nologin:');
+  prompt('',{center:true,raw:true,placeholder:'Paste a GitHub repo URL…',complete:q=>{const it=[];
+      if(canMake&&!q.trim())it.push({label:'+ create a new private repo on GitHub',hint:'enter',make:true});
+      if(old&&!q.trim())it.push({label:'currently: '+webUrl(old),hint:'',noop:true});return it},
+    submit:async v=>{if(v.noop)return;let url=(v.value||'').trim();
+      if(v.make){const slug=(FsB.root.split(/[\/\\]/).pop()||'notes').replace(/[^\w.-]+/g,'-');const name=await ask('New private repo name: ',slug);if(!name)return msg('Cancelled');
+        msg('Creating '+name+' on GitHub …');try{url=(await Git.run(`"${gh}" repo create "${name.replace(/[^\w.-]+/g,'-')}" --private`)).split('\n').pop().trim();if(!/^https:\/\//.test(url))url=`https://github.com/${(await Git.run(`"${gh}" api user --jq .login`)).trim()}/${name.replace(/[^\w.-]+/g,'-')}.git`}catch(e){return msg('Could not create the repo: '+e.message)}}
+      if(!/^(https:\/\/github\.com\/|git@github\.com:)[\w.-]+\/[\w.-]+/.test(url))return msg('That does not look like a GitHub repo URL');
+      if(!/\.git$/.test(url)&&url.startsWith('https://'))url=url.replace(/\/$/,'')+'.git';
+      try{if(!await Git.run('git rev-parse --show-toplevel').catch(()=>''))return gitSetupWith(url);
+        await Git.run(old?`git remote set-url origin "${url}"`:`git remote add origin "${url}"`);
+        await Git.run('git config --unset branch.$(git branch --show-current).remote').catch(()=>{});await Git.run('git config --unset branch.$(git branch --show-current).merge').catch(()=>{});
+        msg('Switched to '+webUrl(url)+' — uploading …');await gitSetup()}
+      catch(e){if(old)await Git.run(`git remote set-url origin "${old}"`).catch(()=>{});msg('Could not switch: '+e.message+(old?' (kept the old repo)':''))}}});
+  msg(old?'Currently syncing to '+webUrl(old)+' · paste a new repo link, or pick create':'Paste a repo link, or pick create')})}
+async function gitSetupWith(url){try{await Git.run('git init --quiet');await Git.run('git checkout --quiet -b main').catch(()=>{});await Git.run(`git remote add origin "${url}"`)}catch(e){return msg('Setup stopped: '+e.message)}return gitSetup()}
+function gitProxyCmd(){prompt('Git proxy (empty = none): ',{initial:S.gitProxy||'',submit:async v=>{S.gitProxy=v.value.trim();applyS();await Git.ensureProxy();msg(S.gitProxy?'Git uses proxy '+S.gitProxy+' (set globally)':'Git proxy removed');Git.detect()}})}
+/* ---------- keep big files off GitHub ---------- */
+const IGN_A='# >>> notes app: kept off GitHub (big files) — edit freely',IGN_B='# <<< notes app';
+const BIG_RULES=['*.mp3','*.wma','*.wav','*.m4a','*.flac','*.ogg','*.aac','*.mp4','*.mov','*.mkv','*.avi','*.webm','*.zip','*.rar','*.7z','*.gz','*.tgz','*.iso','*.exe','*.msi','*.dmg','/599 Resources/Books/','/_backups/','/_to_delete/','/.trash/'];
+const ignEsc=p=>'/'+p.replace(/([\\#!\[\]*?])/g,'\\$1').replace(/ $/,'\\ ');
+async function readIgnore(){const t=await desk.fs.readFile(FsB.abs('.gitignore'),'utf8').catch(()=>'');const a=t.indexOf(IGN_A),b=t.indexOf(IGN_B);
+  const inside=a>=0&&b>a?t.slice(a+IGN_A.length,b).split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[];
+  const rest=a>=0&&b>a?(t.slice(0,a)+t.slice(b+IGN_B.length)).replace(/\n{3,}/g,'\n\n'):t;return{rest,inside}}
+async function addIgnore(lines){const{rest,inside}=await readIgnore();const all=[...new Set([...inside,...lines])];if(all.length===inside.length&&inside.length)return false;
+  await desk.fs.writeFile(FsB.abs('.gitignore'),(rest.trim()?rest.replace(/\s*$/,'\n\n'):'')+IGN_A+'\n'+all.join('\n')+'\n'+IGN_B+'\n','utf8');return true}
+const lsz=async args=>(await Git.run(`git -c core.quotepath=off ls-files -z ${args}`)).split('\0').filter(Boolean);
+async function sizes(paths){const out=[];for(let i=0;i<paths.length;i+=24)await Promise.all(paths.slice(i,i+24).map(async p=>{try{out.push([p,(await desk.fs.stat(FsB.abs(p))).size])}catch(e){}}));return out}
+// called before every auto-commit: newly added big files are ignored instead of uploaded
+async function guardBig(){const lim=(S.gitMaxMB||10)*1048576;const fresh=await lsz('-o --exclude-standard').catch(()=>[]);if(!fresh.length)return;
+  const big=(await sizes(fresh)).filter(([,s])=>s>lim);if(big.length){await addIgnore(big.map(([p])=>ignEsc(p)));msg(`Kept ${big.length} big file${big.length>1?'s':''} off GitHub (over ${S.gitMaxMB||10} MB)`)}}
+function gitSlim(){gitRepoCmd(async()=>{
+  if(!await Git.run('git remote get-url origin').catch(()=>'')){
+    const u=await ask('Which GitHub repo should get your notes? Paste its link: ',store.lastRemote?webUrl(store.lastRemote):'');if(!u)return msg('Cancelled');
+    let url=u.trim();if(!/^(https:\/\/github\.com\/|git@github\.com:)[\w.-]+\/[\w.-]+/.test(url))return msg('That does not look like a GitHub repo link');
+    if(url.startsWith('https://')&&!/\.git$/.test(url))url=url.replace(/\/$/,'')+'.git';await Git.run(`git remote add origin "${url}"`)}
+  const lim=(S.gitMaxMB||10)*1048576,fmt=b=>b>1073741824?(b/1073741824).toFixed(1)+' GB':(b/1048576).toFixed(0)+' MB';
+  try{await Git.flush();msg('Scanning your vault for big files …');
+    const origIgn=await desk.fs.readFile(FsB.abs('.gitignore'),'utf8').catch(()=>null),origAttr=await desk.fs.readFile(FsB.abs('.gitattributes'),'utf8').catch(()=>null);
+    await addIgnore(BIG_RULES);
+    if(origAttr!=null&&/filter=lfs/.test(origAttr))await desk.fs.writeFile(FsB.abs('.gitattributes'),origAttr.split(/\r?\n/).filter(l=>!/filter=lfs/.test(l)).join('\n'),'utf8');
+    await Git.run('git rm -r --cached --quiet --ignore-unmatch .');
+    let keep=await sizes(await lsz('-o --exclude-standard'));
+    const big=keep.filter(([,s])=>s>lim);if(big.length)await addIgnore(big.map(([p])=>ignEsc(p)));
+    keep=keep.filter(([,s])=>s<=lim);
+    const all=await sizes(await lsz('-o')).catch(()=>[]);const kb=keep.reduce((a,[,s])=>a+s,0),tot=all.reduce((a,[,s])=>a+s,0);
+    const undo=async()=>{await Git.run('git reset -q').catch(()=>{});
+      if(origIgn==null)await desk.shell.trashItem(FsB.abs('.gitignore')).catch(()=>{});else await desk.fs.writeFile(FsB.abs('.gitignore'),origIgn,'utf8');
+      if(origAttr!=null)await desk.fs.writeFile(FsB.abs('.gitattributes'),origAttr,'utf8')};
+    prompt(`Upload ${keep.length} files (${fmt(kb)}) and keep ${Math.max(0,all.length-keep.length)} big files (${fmt(tot-kb)}) on this laptop only? GitHub gets one fresh copy; your full history stays here in branch "backup-before-slim". y/n `,{submit:async v=>{
+      if(!/^y/i.test(v.value)){await undo();return msg('Cancelled, nothing changed')}
+      try{const bk=await Git.run('git rev-parse --verify --quiet backup-before-slim').then(()=>'backup-before-slim-'+stamp().replace(/\D/g,''),()=>'backup-before-slim');await Git.run(`git branch ${bk} HEAD`);
+        await Git.run('git checkout -q --orphan notes-slim');await Git.run('git add -A');
+        await Git.run(`git commit --quiet -m "vault: notes without big files (${stamp()})"`);
+        await Git.run('git branch -M main');Git.busy=true;Git.set('git ↑');
+        msg(`Uploading ${fmt(kb)} to GitHub … (the first time can take a few minutes)`);
+        await Git.run('git push --force --quiet -u origin main');Git.busy=false;await Git.detect();
+        msg(`Done: GitHub now has your notes (${fmt(kb)}). Big files stay on this laptop and in .gitignore; old history is in branch backup-before-slim.`)}
+      catch(e){Git.busy=false;msg('Slim-down stopped: '+e.message+' — your files are untouched; full history is in branch backup-before-slim');modeline()}}});
+  }catch(e){msg('Could not scan: '+e.message)}})}
+function gitDisconnect(){gitRepoCmd(async()=>{const u=await Git.run('git remote get-url origin').catch(()=>'');if(!u)return msg('Not connected to any repo');
+  prompt(`Stop syncing to ${webUrl(u)}? Your files and the GitHub repo stay as they are. y/n `,{submit:async v=>{if(!/^y/i.test(v.value))return msg('Kept');await Git.run('git remote remove origin').catch(e=>msg(e.message));await Git.detect();msg('Disconnected — sync is off')}})})}
+async function gitSetup(){
+  if(!Git.ok())return msg(desk&&desk.fs?'Open a folder first (alt-o)':'GitHub sync needs the desktop app');
+  try{await Git.run('git --version')}catch(e){return msg((await desk.os.platform().catch(()=>''))==='win32'?'git is not installed. Install Git for Windows from git-scm.com, restart this app, then run setup again.':'git is not installed. On a Mac run "xcode-select --install" in Terminal, then try again.')}
+  let top='';try{top=await Git.run('git rev-parse --show-toplevel')}catch(e){}
+  if(top&&top.replace(/\\/g,'/').toLowerCase()!==FsB.root.replace(/\\/g,'/').toLowerCase())return msg(`This folder sits inside another git repo (${top}). Open that folder, or move the notes out first.`);
+  try{
+    if(!top){msg('Creating a git repo in '+FsB.label()+' …');await Git.run('git init --quiet');await Git.run('git checkout --quiet -b main').catch(()=>{});
+      if(!await desk.fs.exists(FsB.abs('.gitignore')))await desk.fs.writeFile(FsB.abs('.gitignore'),'.DS_Store\nThumbs.db\n.obsidian/workspace*.json\n.trash/\n','utf8')}
+    if(!await Git.run('git config user.email').catch(()=>'')){
+      const name=await ask('Your name for commits: ');if(!name)return msg('Setup cancelled');
+      const mail=await ask('Your email for commits (the one on GitHub): ');if(!mail)return msg('Setup cancelled');
+      await Git.run(`git config user.name "${name.replace(/"/g,'')}"`);await Git.run(`git config user.email "${mail.replace(/"/g,'')}"`)}
+    await Git.flush();await Git.run('git add -A');
+    if(await Git.run('git status --porcelain'))await Git.run('git commit --quiet -m "vault: initial upload"');
+    const remote=await Git.run('git remote get-url origin').catch(()=>'');
+    if(remote){msg('Checking '+remote+' …');await Git.run('git fetch --quiet origin');
+      const br=await Git.run('git branch --show-current').catch(()=>'main')||'main';
+      const onRemote=await Git.remoteHas(br);
+      if(onRemote){await Git.run(`git branch --quiet --set-upstream-to=origin/${br}`).catch(()=>{});
+        const behind=+(await Git.run('git rev-list --count HEAD..@{u}').catch(()=>'0'));
+        if(behind){msg(`GitHub has ${behind} newer commit${behind>1?'s':''} — merging them first …`);
+          try{await Git.run('git pull --rebase --quiet')}catch(e){await Git.run('git rebase --abort').catch(()=>{});
+            if(/unrelated/i.test(e.out||e.message))return msg('Setup stopped: the GitHub repo has different history (e.g. a README made on github.com). Use an empty repo, or run "git pull --allow-unrelated-histories" in a terminal first.');
+            return msg('Setup stopped: the same notes changed here and on GitHub ('+e.message+'). Run "git pull" in a terminal to sort it out, then run setup again.')}
+          await rescan().catch(()=>{})}}
+      msg('Uploading to '+remote+' … (big attachments can take a while)');await Git.run('git push --quiet -u origin HEAD');await Git.detect();return msg('Connected to '+remote)}
+    const gh=await findGh();const slug=(FsB.root.split(/[\/\\]/).pop()||'notes').replace(/[^\w.-]+/g,'-');
+    if(gh&&!gh.startsWith('nologin:')){
+      const name=await ask('New private GitHub repo name: ',slug);if(!name)return msg('Setup cancelled');
+      msg('Creating github.com repo '+name+' and uploading …');
+      await Git.run(`"${gh}" repo create "${name.replace(/[^\w.-]+/g,'-')}" --private --source . --remote origin --push`);
+      await Git.detect();return msg('Done: your notes are on GitHub as a private repo, synced automatically.')}
+    const url=await ask(gh?'gh is installed but not logged in — paste an empty repo URL instead: ':'Make an empty repo on github.com, then paste its URL: ');if(!url)return msg('Setup cancelled');
+    if(!/^(https:\/\/github\.com\/|git@github\.com:)[\w.-]+\/[\w.-]+/.test(url))return msg('That does not look like a GitHub repo URL');
+    await Git.run(`git remote add origin "${url}"`);msg('Uploading …');await Git.run('git push --quiet -u origin HEAD');
+    await Git.detect();msg('Done: your notes are on GitHub, synced automatically.');
+  }catch(e){msg('Setup stopped: '+e.message+(/quota|exceeded|over its data|budget/i.test(e.out||'')?' — your GitHub LFS storage is full; large files need more LFS space or removing from the repo.':/larger than|file size limit|GH001/i.test(e.out||'')?' — a file is over GitHub\'s 100 MB limit.':'')+(/Authentication|could not read Username|Permission denied/i.test(e.out||e.message)?' — sign in to GitHub on this computer (e.g. "gh auth login") and run setup again.':''))}
+}
+
+/* ================= settings ================= */
+const DEF={caret:'line',wlang:'中文',wfont:'楷体 Kaiti',uname:'',lang:'English',font:'Fantasque Sans Mono',mdfont:'Fantasque Sans Mono',codefont:'Fantasque Sans Mono',fw:400,mdfw:400,codefw:400,uifs:13,codefs:14,gitMaxMB:10,gitProxy:'http://127.0.0.1:7892',accent:'green',edmode:'live',gitAuto:true,gitPush:10,gitPull:60,theme:'light',grain:.11,fs:14,mw:84,save:.6,spell:false,orph:true,ghost:true,fade:1,nsize:1,lw:1,center:.5,repel:10,lforce:1,ldist:120,anim:true};
+const S=Object.assign({},DEF,store.set||{});
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+function applyS(){
+  const r=document.documentElement;if(S.theme==='system')delete r.dataset.t;else r.dataset.t=S.theme;r.dataset.accent=S.accent;applyMode();
+  const m=css('--bg').match(/\d+(\.\d+)?/g)||[255,255,255];r.classList.toggle('dk',(+m[0]+ +m[1]+ +m[2])/3<110);
+  r.style.setProperty('--grain',S.grain);r.style.setProperty('--fs',S.fs+'px');r.style.setProperty('--mw',S.mw);
+  if(window.__spell)for(const pn of panes)pn.view&&pn.view.dispatch({effects:window.__spell.reconfigure(CM.EditorView.contentAttributes.of({spellcheck:String(!!S.spell)}))});store.set=S;persist();if(mode==='graph')G.draw();i18n();applyFont();try{renderWelcome()}catch(e){}
+}
+// ---------- interface language (settings → language). Translates the app's own interface text in place;
+// your notes, file names, code and the editor are never touched.
+const ZH={'backlinks':'反向链接','close pane / clear page':'关闭窗格 / 清空页面','commands':'命令','copy markdown':'复制 Markdown','dashboard':'主页','delete note':'删除笔记','find note':'查找笔记','follow link at point':'打开光标处的链接',
+ 'git: connect to a different repo':'git：连接其他仓库','git: disconnect (stop syncing)':'git：断开（停止同步）','git: keep big files off GitHub':'git：大文件不上传 GitHub','git: pull now':'git：立即拉取','git: set proxy':'git：设置代理','git: set up GitHub sync':'git：设置 GitHub 同步','git: show repo':'git：显示仓库','git: sync now':'git：立即同步',
+ 'go back to previous note':'返回上一篇笔记','go forward':'前进','graph':'关系图','move note to folder':'移动笔记到文件夹','new note':'新建笔记','next pane':'下一个窗格','open folder':'打开文件夹','previous pane':'上一个窗格','rename note':'重命名笔记','reveal in file manager':'在文件管理器中显示','save':'保存','search everything':'全局搜索','settings':'设置',
+ 'split below':'向下分屏','split right':'向右分屏','toggle read / edit':'切换 阅读 / 编辑','toggle sidebar':'切换侧边栏','toggle source mode (line numbers)':'切换源码模式（行号）','use browser vault':'使用浏览器笔记库',
+ 'import folder (copy)':'导入文件夹（副本）','search':'搜索','markdown notes':'Markdown 笔记',
+ 'appearance':'外观','theme':'主题','accent':'强调色','grain':'颗粒感','language':'语言','font':'字体','font weight':'字重','interface weight':'界面字重','note weight':'笔记字重','font for this note':'本笔记字体','welcome':'欢迎语','caret':'光标','line':'竖线','block':'方块','underline':'下划线','welcome font':'欢迎语字体','your name':'你的名字','set your name':'设置名字','off':'关闭','export to PDF':'导出 PDF','reopen last vault':'重新打开上次的笔记库','font size for this note':'本笔记字号','bigger text (this note)':'放大文字（本笔记）','smaller text (this note)':'缩小文字（本笔记）','default text size (this note)':'默认字号（本笔记）','interface size':'界面字号','note size':'笔记字号','code size':'代码字号','code weight':'代码字重','interface font':'界面字体','note font':'笔记字体','code font':'代码字体','editor':'编辑器','mode':'模式','font size':'字号','line width':'行宽','autosave (s)':'自动保存（秒）','spellcheck':'拼写检查',
+ 'show orphans':'显示孤立笔记','show unwritten notes':'显示未创建的笔记','labels appear at zoom':'标签出现的缩放程度','node size':'节点大小','line thickness':'线条粗细','center force':'向心力','repel force':'排斥力','link force':'连接力','link distance':'连接距离','animate':'动画',
+ 'github sync':'GitHub 同步','auto sync':'自动同步','push every (min)':'推送间隔（分钟）','pull every (s)':'拉取间隔（秒）','skip files over (MB)':'跳过大于此大小的文件（MB）',
+ 'keys':'快捷键','click one, then press the new shortcut · backspace unbinds':'点一项，再按新的快捷键 · 退格键取消绑定','reset keys':'重置快捷键','reset to defaults':'恢复默认设置','press keys…':'请按键…','esc':'退出',
+ 'light':'浅色','dark':'深色','system':'跟随系统','live':'实时预览','source':'源码','green':'绿','teal':'青','blue':'蓝','purple':'紫','orange':'橙','red':'红','ink':'墨',
+ 'read':'阅读','fit':'适应','empty':'空',
+ 'Cleared':'已清空','Cancelled':'已取消','Cancelled, nothing changed':'已取消，没有改动','Kept':'已保留','Synced with GitHub':'已与 GitHub 同步','Sync already running…':'同步正在进行…','Nothing links here':'没有笔记链接到这里','No link at point':'光标处没有链接',
+ 'Keys reset':'快捷键已重置','Copied markdown':'已复制 Markdown','Copy refused':'复制被拒绝','Open a note to move':'请先打开要移动的笔记','Four panes is the limit':'最多四个窗格','alt-x for commands':'alt-x 打开命令','Uploading …':'上传中…',
+ 'Disconnected — sync is off':'已断开 — 同步已关闭','Not connected to any repo':'未连接任何仓库','no earlier note':'没有更早的笔记','no later note':'没有更晚的笔记','Live preview':'实时预览','Setup cancelled':'设置已取消',
+ 'Source mode: plain markdown with line numbers (alt-m to go back)':'源码模式：带行号的纯 Markdown（alt-m 返回）','tab completes a folder · enter opens it':'tab 补全文件夹 · 回车打开',
+ 'New note name…':'新笔记名称…','Search notes and their contents…':'搜索笔记和内容…','folder… (type a new one to create it)':'文件夹…（输入新名称即可创建）','Paste a GitHub repo URL…':'粘贴 GitHub 仓库链接…','Find note:':'查找笔记：','Rename to:':'重命名为：','Open folder:':'打开文件夹：','Linked from:':'被这些笔记链接：'};
+const ZHP=[['reopen ','重新打开 '],['Saved ','已保存 '],['Created ','已创建 '],['Deleted ','已删除 '],['Opened ','已打开 '],['Moved to ','已移动到 '],['Syncing to ','正在同步到 '],['Uploading to ','正在上传到 '],['Reloaded ','已重新载入 '],['Switched to ','已切换到 '],['Connected to ','已连接到 '],
+  ['Git: ','Git：'],['GitHub unreachable, will retry: ','连不上 GitHub，稍后重试：'],['Move failed: ','移动失败：'],['Rename failed: ','重命名失败：'],['Delete failed: ','删除失败：'],['Could not create ','无法创建 '],['Could not save ','无法保存 '],['Setup stopped: ','设置中断：'],
+  ['Find note: ','查找笔记：'],['Rename to: ','重命名为：'],['Open folder: ','打开文件夹：'],['Linked from: ','被这些笔记链接：'],['Move "','移动 "'],['Git proxy (empty = none): ','Git 代理（留空 = 不用）：']];
+const ZHR=[[/^(\d+) notes?$/,'$1 篇笔记'],[/^(\d+) w$/,'$1 字'],[/^linked from · (\d+)$/,'被链接 · $1'],[/^ln (\d+):(\d+)$/,'行 $1:$2']];
+const I18N_SKIP='.cm-editor,.prev,.tree .row,.dash-art,kbd,.kbd,pre,code,.plotwrap,.plot3d,.dash-hi,svg';
+const I18N_O=new WeakMap(),I18N_SET=new WeakMap();
+function trText(s){const t=s.trim();if(!t)return null;let z=ZH[t];
+  if(z==null)for(const[p,q]of ZHP)if(t.startsWith(p)){z=q+t.slice(p.length);break}
+  if(z==null)for(const[re,q]of ZHR)if(re.test(t)){z=t.replace(re,q);break}
+  if(z!=null||/\d+ notes?\b/.test(t))z=(z==null?t:z).replace(/(\d+) notes?\b/g,'$1 篇笔记');
+  return z==null?null:s.replace(t,z)}
+function i18nNode(n,zh){
+  if(n.nodeType===3){const el=n.parentElement;if(!el||el.closest(I18N_SKIP))return;
+    if(I18N_O.has(n)&&I18N_SET.get(n)!==n.nodeValue){I18N_O.delete(n)}             // the app changed it since: start over
+    if(zh){if(!I18N_O.has(n)){const z=trText(n.nodeValue);if(z!=null){I18N_O.set(n,n.nodeValue);n.nodeValue=z;I18N_SET.set(n,z)}}}
+    else if(I18N_O.has(n)){n.nodeValue=I18N_O.get(n);I18N_O.delete(n)}return}
+  if(n.nodeType!==1||n.closest(I18N_SKIP))return;
+  for(const el of [n,...n.querySelectorAll('[placeholder]')])if(el.placeholder){
+    if(zh){const z=ZH[el.placeholder];if(z){el.dataset.ph0=el.placeholder;el.placeholder=z}}else if(el.dataset.ph0){el.placeholder=el.dataset.ph0;delete el.dataset.ph0}}
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode()))i18nNode(t,zh)}
+let I18N_OBS=null;
+function i18n(){const zh=S.lang==='中文';document.documentElement.lang=zh?'zh-CN':'en';i18nNode(document.body,zh);
+  if(zh&&!I18N_OBS){I18N_OBS=new MutationObserver(ms=>{for(const m of ms){const tg=m.target.nodeType===3?m.target.parentElement:m.target;if(!tg||tg.closest('.cm-editor,.prev'))continue;
+      if(m.type==='characterData')i18nNode(m.target,true);else m.addedNodes.forEach(x=>i18nNode(x,true))}});
+    I18N_OBS.observe(document.body,{childList:true,subtree:true,characterData:true})}
+  else if(!zh&&I18N_OBS){I18N_OBS.disconnect();I18N_OBS=null}}
+// ---------- interface + editor font. Fantasque ships with the app; the others load from the web the first time
+// you pick them (an installed copy with the same name is used first). Menlo is Apple's, so elsewhere it falls back to DejaVu, the same design.
+const FONTS={'Fantasque Sans Mono':{fam:"'Fantasque NLK'"},'Menlo':{fam:"Menlo,'DejaVu Sans Mono','DejaVu Mono'",pkg:'dejavu-mono',w:['400','700','400-italic']},
+  'Fira Code':{fam:"'Fira Code'",pkg:'fira-code',w:['400','700']},'DejaVu Sans Mono':{fam:"'DejaVu Sans Mono','DejaVu Mono'",pkg:'dejavu-mono',w:['400','700','400-italic']},
+  'IBM Plex Mono':{fam:"'IBM Plex Mono'",pkg:'ibm-plex-mono',w:['400','700','400-italic']},'Cascadia Code':{fam:"'Cascadia Code'",pkg:'cascadia-code',w:['400','700','400-italic']},
+  'JetBrains Mono':{fam:"'JetBrains Mono'",pkg:'jetbrains-mono',w:['400','700','400-italic']},
+  // serif
+  'Anthropic Serif':{fam:"'Anthropic Serif','Source Serif 4',Georgia,serif",pkg:'source-serif-4',w:['400','700','400-italic']},
+  'Source Serif':{fam:"'Source Serif 4',Georgia,serif",pkg:'source-serif-4',w:['400','700','400-italic']},
+  'Times New Roman':{fam:"'Times New Roman',Tinos,Times,serif",pkg:'tinos',w:['400','700','400-italic']},
+  'Georgia':{fam:"Georgia,'Source Serif 4',serif"},
+  // sans-serif
+  'Inter':{fam:"Inter,system-ui,sans-serif",pkg:'inter',w:['400','700','400-italic']},
+  'Roboto':{fam:"Roboto,system-ui,sans-serif",pkg:'roboto',w:['400','700','400-italic']},
+  'Open Sans':{fam:"'Open Sans',system-ui,sans-serif",pkg:'open-sans',w:['400','700','400-italic']},
+  'Arial':{fam:"Arial,Helvetica,'Liberation Sans',sans-serif"},
+  'Segoe UI':{fam:"'Segoe UI',system-ui,sans-serif"},
+  'System UI':{fam:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"}};
+const FONT_LOADED=new Set();
+// three fonts: interface (menus, sidebar, bars), notes (markdown editor + reading view), code (code files, code blocks, `inline code`)
+const FONT_WS2={'fira-code':[300,400,500,600,700],'ibm-plex-mono':[200,300,400,500,600,700],'jetbrains-mono':[200,300,400,500,600,700,800],'cascadia-code':[200,300,400,500,600,700],'dejavu-mono':[400,700],
+  'source-serif-4':[200,300,400,500,600,700,800,900],'tinos':[400,700],'inter':[100,200,300,400,500,600,700,800,900],'roboto':[100,200,300,400,500,600,700,800,900],'open-sans':[300,400,500,600,700,800]};
+function loadFont(name,fw){const f=FONTS[name]||FONTS['Fantasque Sans Mono'];if(!f.pkg)return f;const ws=FONT_WS2[f.pkg]||[];
+  for(const w of [...f.w,...(ws.includes(fw)?[String(fw)]:[])]){const k=f.pkg+'/'+w;if(FONT_LOADED.has(k))continue;FONT_LOADED.add(k);
+    const l=document.createElement('link');l.rel='stylesheet';l.href=`https://cdn.jsdelivr.net/npm/@fontsource/${f.pkg}@6/${w}.css`;document.head.appendChild(l)}return f}
+function applyFont(){const r=document.documentElement,fw=+S.fw||400,stack=f=>f.fam+",'Fantasque NLK',ui-monospace,monospace";
+  const mw=+S.mdfw||400,cw=+S.codefw||400,ui=loadFont(S.font,fw),md=loadFont(S.mdfont||S.font,mw),cd=loadFont(S.codefont||S.font,cw);
+  r.style.setProperty('--fw',fw);r.style.setProperty('--fw-md',mw);r.style.setProperty('--fw-code',cw);r.style.setProperty('--uiz',(+S.uifs||13)/13);r.style.setProperty('--codefs',(+S.codefs||14)+'px');r.style.setProperty('--fs0',(+S.fs||14)+'px');r.dataset.caret=S.caret||'line';r.style.setProperty('--mono',stack(ui));r.style.setProperty('--mdf',stack(md));r.style.setProperty('--codef',stack(cd));r.dataset.font='1';
+  try{for(const pn of panes)noteFont(pn)}catch(e){}   // panes may not exist yet during start-up
+  if(document.fonts)document.fonts.ready.then(()=>{for(const pn of panes)pn.view&&pn.view.requestMeasure()})}
+// one note can have its own font: alt-x → "font for this note" (kept in settings), or `font: Inter` in the note's front matter
+const fontStack=f=>f.fam+",'Fantasque NLK',ui-monospace,monospace";
+function fmFont(body){const m=/^---\r?\n([\s\S]*?)\r?\n---/.exec(body||'');if(!m)return null;const f=/^font:\s*["']?(.+?)["']?\s*$/m.exec(m[1]);return f?f[1]:null}
+function noteFont(pn){if(!pn||!pn.el)return;const n=pn===P?cur:pn.note,name=n&&!isCode(n)?(fmFont(n.body)||(S.noteFonts||{})[n.path]):null;
+  const key=name&&Object.keys(FONTS).find(k=>k.toLowerCase()===String(name).toLowerCase());
+  if(key){const f=loadFont(key,+S.mdfw||400);pn.el.style.setProperty('--mdf',fontStack(f));pn.el.dataset.nfont=key}else{pn.el.style.removeProperty('--mdf');delete pn.el.dataset.nfont}
+  const sz=n&&!isCode(n)?(fmSize(n.body)||(S.noteSizes||{})[n.path]):null;
+  if(sz){pn.el.style.setProperty('--fs',sz+'px');pn.el.dataset.nsize=sz}else{pn.el.style.removeProperty('--fs');delete pn.el.dataset.nsize}
+  if(pn.view)requestAnimationFrame(()=>pn.view.requestMeasure());
+  if(pn.view&&document.fonts)document.fonts.ready.then(()=>pn.view.requestMeasure())}
+function fmSize(body){const m=/^---\r?\n([\s\S]*?)\r?\n---/.exec(body||'');if(!m)return null;const f=/^font-size:\s*["']?(\d+(?:\.\d+)?)/m.exec(m[1]);return f?+f[1]:null}
+// alt-. / alt-, (think > and <): this note's text one size bigger / smaller; alt-0 back to the default size.
+// (not ctrl+= / ctrl+-: the browser and the Claude app use those to zoom the whole window, which also grew the headings)
+function noteSizeStep(d){if(!cur||isCode(cur))return msg('Open a note first');const n=cur;
+  if(fmSize(n.body))return msg('This note sets its size with font-size: at the top — change it there');
+  S.noteSizes=Object.assign({},S.noteSizes);const now=S.noteSizes[n.path]||+S.fs||14;
+  if(d===0)delete S.noteSizes[n.path];else{const v=Math.max(8,Math.min(48,now+d));if(v===+S.fs)delete S.noteSizes[n.path];else S.noteSizes[n.path]=v}
+  applyS();msg('This note: '+(S.noteSizes[n.path]||S.fs)+'px'+(S.noteSizes[n.path]?'':' (default)'))}
+// alt-f: text size for just the note you're in (alt-shift-f picks its font)
+function noteSizeCmd(){if(!cur||isCode(cur))return msg('Open a note first');const n=cur,now=(S.noteSizes||{})[n.path];
+  const sizes=[11,12,13,14,15,16,17,18,20,22,24,26,28];
+  prompt('Text size for "'+base(n.path)+'": ',{center:true,raw:true,placeholder:'size in px (now '+(now||S.fs)+')…',complete:q=>{const l=['(default — use note size)',...sizes.map(String)].filter(k=>!q||k.startsWith(q)).map(k=>({label:k,hint:+k===+now?'current':'',f:k}));
+      if(/^\d+(\.\d+)?$/.test(q.trim())&&!sizes.includes(+q))l.unshift({label:q.trim(),hint:'enter',f:q.trim()});return l},
+    submit:v=>{const f=String(v.f||v.value||'').trim();S.noteSizes=Object.assign({},S.noteSizes);
+      if(!f||f.startsWith('(default'))delete S.noteSizes[n.path];else if(+f>=8&&+f<=48)S.noteSizes[n.path]=+f;else return msg('Pick a size between 8 and 48');
+      applyS();msg(S.noteSizes[n.path]?'This note: '+S.noteSizes[n.path]+'px':'This note uses the default size')}})}
+function noteFontCmd(){if(!cur||isCode(cur))return msg('Open a note first');const n=cur,now=(S.noteFonts||{})[n.path];
+  prompt('Font for "'+base(n.path)+'": ',{center:true,raw:true,placeholder:'font…',complete:q=>['(default — use note font)',...Object.keys(FONTS)].filter(k=>!q||fuzzy(q,k)).map(k=>({label:k,hint:k===now?'current':'',f:k})),
+    submit:v=>{const f=v.f||v.value;S.noteFonts=Object.assign({},S.noteFonts);if(!f||f.startsWith('(default'))delete S.noteFonts[n.path];else if(FONTS[f])S.noteFonts[n.path]=f;else return msg('Unknown font: '+f);
+      applyS();msg(S.noteFonts[n.path]?'This note now uses '+S.noteFonts[n.path]:'This note uses the default note font')}})}
+// export the current note as a real PDF (selectable, searchable text). On the laptop it is made by Microsoft Edge
+// (built into Windows) in the background and saved to Downloads; in a plain browser it falls back to the print dialog.
+async function exportPdf(){if(!cur)return msg('Open a note first');try{save(cur,true)}catch(e){}
+  const n=cur;let box=document.getElementById('printOut');if(!box){box=document.createElement('div');box.id='printOut';box.className='prev';document.body.appendChild(box)}
+  box.innerHTML=isCode(n)?md('```'+codeLang(n.path)+'\n'+n.body.replace(/```/g,'`\u200b``')+'\n```'):md(n.body);
+  for(const v of ['--mdf','--fs'])if(P&&P.el&&P.el.style.getPropertyValue(v))box.style.setProperty(v,P.el.style.getPropertyValue(v));else box.style.removeProperty(v);
+  try{hydrate(box)}catch(e){}
+  if(!(desk&&desk.childProcess&&desk.fs)){const title=document.title;document.title=base(n.path);const done=()=>{document.title=title;box.innerHTML=''};
+    msg('Opening print → choose "Save as PDF"');setTimeout(()=>{window.addEventListener('afterprint',done,{once:true});try{window.print()}catch(e){done();msg('Could not open the print dialog: '+e.message)}},400);return}
+  msg('Making PDF …');await new Promise(r=>setTimeout(r,700));            // let maths, plots and images finish
+  for(const cv of box.querySelectorAll('canvas')){try{const img=document.createElement('img');img.src=cv.toDataURL('image/png');img.style.width=cv.style.width||'100%';img.style.maxWidth='100%';cv.replaceWith(img)}catch(e){}}
+  for(const im of box.querySelectorAll('img[src^="blob:"]')){try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);im.src=c.toDataURL('image/png')}catch(e){}}
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n'),links=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>`<link rel="stylesheet" href="${l.href}">`).join('');
+  const R=document.documentElement,html=`<!doctype html><html data-font="1" style="${esc(R.getAttribute('style')||'')}"><head><meta charset="utf-8"><base href="${esc(location.href)}">${links}<style>${css}</style><title>${esc(base(n.path))}</title></head><body><div id="printOut" class="prev" style="${esc(box.getAttribute('style')||'')}">${box.innerHTML}</div></body></html>`;
+  box.innerHTML='';
+  try{const sh=(c,o)=>desk.childProcess.exec(c,o||{timeout:120000});
+    const home=((await sh('echo %USERPROFILE%')).stdout||'').trim().replace(/\\/g,'/');if(!home||home.includes('%'))throw new Error('could not find your user folder');
+    const dir=home+'/Downloads',name=base(n.path).replace(/[\\/:*?"<>|]/g,'_'),tmp=dir+'/.notes-export.html',out=dir+'/'+name+'.pdf',w=p=>p.replace(/\//g,'\\');
+    await desk.fs.mkdir(dir,{recursive:true});await desk.fs.writeFile(tmp,html,'utf8');
+    let exe=null;for(const c of ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'])
+      if(await desk.fs.exists(c).catch(()=>false)){exe=c;break}
+    if(!exe)throw new Error('Microsoft Edge (or Chrome) was not found');
+    try{await desk.shell.trashItem(w(out))}catch(e){}
+    const r=await sh(`"${w(exe)}" --headless=new --disable-gpu --no-first-run --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=10000 --print-to-pdf="${w(out)}" "file:///${encodeURI(tmp)}"`);
+    desk.shell.trashItem(w(tmp)).catch(()=>{});
+    if(!(await desk.fs.exists(out).catch(()=>false)))throw new Error(((r.stderr||'').trim().split('\n').pop())||'no PDF was written');
+    msg('Saved PDF: Downloads/'+name+'.pdf');desk.shell.showItemInFolder(w(out)).catch(()=>{})
+  }catch(e){msg('PDF export failed: '+e.message)}}
+function applyFont0(){const f=FONTS[S.font]||FONTS['Fantasque Sans Mono'],r=document.documentElement;
+  const FONT_WS={'fira-code':[300,400,500,600,700],'ibm-plex-mono':[200,300,400,500,600,700],'jetbrains-mono':[200,300,400,500,600,700,800],'cascadia-code':[200,300,400,500,600,700],'dejavu-mono':[400,700]},fw=+S.fw||400;
+  if(f.pkg){const ws=FONT_WS[f.pkg]||[];for(const w of [...f.w,...(ws.includes(fw)?[String(fw)]:[])]){const k=f.pkg+'/'+w;if(FONT_LOADED.has(k))continue;FONT_LOADED.add(k);
+    const l=document.createElement('link');l.rel='stylesheet';l.href=`https://cdn.jsdelivr.net/npm/@fontsource/${f.pkg}@6/${w}.css`;document.head.appendChild(l)}}
+  r.style.setProperty('--fw',fw);
+  if(f===FONTS['Fantasque Sans Mono'])delete r.dataset.font;else{r.dataset.font=S.font;r.style.setProperty('--mono',f.fam+",'Fantasque NLK',ui-monospace,monospace")}
+  if(document.fonts&&f.pkg)document.fonts.ready.then(()=>{for(const pn of panes)pn.view&&pn.view.requestMeasure()})}
+// start-screen welcome: "欢迎<name>" or "Welcome, <name>" in a Kaiti (楷体) brush font; click it, or alt-x "set your name", to change the name
+if(store.set&&store.set.uname==null)S.uname='陈浩然';      // keep the name this vault already had before the setting existed
+const WF_LOADED=new Set(),WFONTS={
+  '楷体 Kaiti':{fam:"KaiTi,STKaiti,'Kaiti SC','Kaiti TC','楷体','LXGW WenKai',serif",local:['KaiTi','STKaiti','"Kaiti SC"'],css:'https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css'},
+  '宋体 Songti':{fam:"SimSun,'Songti SC',STSong,'宋体','Noto Serif SC',serif",local:['SimSun','"Songti SC"','STSong'],css:'https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@6/400.css'},
+  '黑体 Sans':{fam:"'Noto Sans SC','Noto Sans CJK SC','Microsoft YaHei','PingFang SC','Source Han Sans SC','黑体',sans-serif",local:['"Noto Sans SC"','"Noto Sans CJK SC"','"Microsoft YaHei"','"PingFang SC"'],css:'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@6/400.css'}};
+function renderWelcome(){const el=document.getElementById('dashHi');if(!el)return;const nm=String(S.uname||'').trim(),zh=S.wlang!=='English';
+  if(S.wlang==='off'){el.textContent='';return}
+  el.textContent=zh?'欢迎'+nm:'Welcome'+(nm?', '+nm:'');el.classList.toggle('en',!zh);
+  const W=WFONTS[S.wfont]||WFONTS['楷体 Kaiti'];el.style.setProperty('--wf',W.fam);
+  if(W.css&&!WF_LOADED.has(W.css)&&!(document.fonts&&W.local.some(f=>document.fonts.check('20px '+f,'欢')))){WF_LOADED.add(W.css);   // not installed: load a free look-alike
+    const l=document.createElement('link');l.rel='stylesheet';l.href=W.css;document.head.appendChild(l)}
+  el.onclick=()=>nameCmd()}
+function nameCmd(){prompt('Your name: ',{center:true,raw:true,initial:S.uname||'',placeholder:'name shown on the start screen…',submit:v=>{S.uname=String(v.value||'').trim();applyS();renderWelcome();if(!$('set').hidden)settingsUI()}})}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('stxt')){S[t.dataset.k]=t.value;store.set=S;persist();renderWelcome()}},true);
+const SETTINGS=[
+  ['appearance'],
+  ['language','lang',['English','中文']],
+  ['welcome','wlang',['中文','English','off']],
+  ['welcome font','wfont',Object.keys(WFONTS)],
+  ['your name','uname','text'],
+  ['theme','theme',['light','dark','gruvbox','gruvbox-dark','dracula','doom-dracula','catppuccin-mocha','catppuccin-latte','doom-one','doom-one-light','system']],
+  ['interface font','font',Object.keys(FONTS)],
+  ['interface weight','fw',200,800,100],
+  ['interface size','uifs',10,18,.5],
+  ['note font','mdfont',Object.keys(FONTS)],
+  ['note weight','mdfw',200,800,100],
+  ['note size','fs',11,22,1],
+  ['code font','codefont',Object.keys(FONTS)],
+  ['code weight','codefw',200,800,100],
+  ['code size','codefs',10,22,1],
+  ['accent','accent',['green','teal','blue','purple','orange','red','ink']],
+  ['grain','grain',0,.3,.01],
+  ['editor'],
+  ['mode','edmode',['live','source']],['caret','caret',['line','block','underline']],['line width','mw',50,160,2],['autosave (s)','save',.2,5,.1],['spellcheck','spell'],
+  ['graph'],
+  ['show orphans','orph'],['show unwritten notes','ghost'],['labels appear at zoom','fade',.1,3,.05],['node size','nsize',.3,3,.05],['line thickness','lw',.2,3,.05],
+  ['center force','center',0,1,.01],['repel force','repel',0,30,.5],['link force','lforce',0,2,.02],['link distance','ldist',20,500,5],['animate','anim'],
+  ['github sync'],['auto sync','gitAuto'],['push every (min)','gitPush',1,60,1],['pull every (s)','gitPull',15,600,5],['skip files over (MB)','gitMaxMB',1,100,1]
+];
+const GRAPHKEYS=new Set(['orph','ghost','center','repel','lforce','ldist']);
+let recording=null;
+function keysUI(){return `<div class="sg">keys <small>click one, then press the new shortcut · backspace unbinds</small></div>`+ACTIONS.map(([id,l])=>`<div class="sr kb"><span>${esc(l)}</span><button data-key="${id}" class="kbd${recording===id?' rec':''}">${recording===id?'press keys…':esc(keyLabel(KEYS[id])||'—')}</button></div>`).join('')+`<button class="sr rs" data-resetkeys><span>reset keys</span></button>`}
+function settingsUI(){
+  const p=$('set');p.innerHTML=`<div class="sh"><span>settings</span><button data-x>esc</button></div>`+keysUI()+SETTINGS.map(s=>{
+    if(s.length===1)return `<div class="sg">${s[0]}</div>`;const[l,k,a,b,st]=s;
+    if(Array.isArray(a))return `<div class="sr"><span>${l}</span><span class="seg">${a.map(o=>`<button data-k="${k}" data-v="${o}" aria-pressed="${S[k]===o}">${o}</button>`).join('')}</span></div>`;
+    if(a==='text')return `<label class="sr"><span>${l}</span><input class="stxt" data-k="${k}" value="${esc(S[k]||'')}" placeholder="…" spellcheck="false" autocomplete="off"></label>`;
+    if(a==null)return `<button class="sr tg" data-k="${k}" data-t><span>${l}</span><span>${S[k]?'[x]':'[ ]'}</span></button>`;
+    return `<label class="sr"><span>${l}</span><output>${+(+S[k]).toFixed(2)}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${S[k]}"></label>`}).join('')+`<button class="sr rs" data-reset><span>reset to defaults</span></button>`;
+}
+function settings(){const p=$('set');recording=null;if(!p.hidden){p.hidden=true;return}settingsUI();p.hidden=false;p.querySelector('button,input').focus()}
+$('set').addEventListener('input',e=>{const i=e.target;if(i.type!=='range')return;const k=i.dataset.k;S[k]=+i.value;i.previousElementSibling.textContent=+(+i.value).toFixed(2);applyS();if(GRAPHKEYS.has(k))G.forces(true);if(/^git/.test(k))Git.schedule()});
+$('set').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-x')){$('set').hidden=true;return}
+  if(b.dataset.key){recording=recording===b.dataset.key?null:b.dataset.key;settingsUI();const n=$('set').querySelector(`[data-key="${recording}"]`);n&&n.focus();return}
+  if(b.hasAttribute('data-resetkeys')){Object.assign(KEYS,DEFKEYS);saveKeys();settingsUI();modeline();return msg('Keys reset')}
+  if(b.hasAttribute('data-reset')){Object.assign(S,DEF);applyS();settingsUI();G.rebuild();return}
+  const k=b.dataset.k;if(b.hasAttribute('data-t'))S[k]=!S[k];else S[k]=b.dataset.v;applyS();settingsUI();
+  if(k==='gitAuto')Git.schedule();
+  if(k==='orph'||k==='ghost')G.rebuild();else if(k==='anim'&&S.anim)G.forces(true)});
+window.addEventListener('keydown',e=>{if(!recording)return;e.preventDefault();e.stopPropagation();
+  if(['Control','Alt','Shift','Meta'].includes(e.key))return;
+  const id=recording;
+  if(e.key==='Escape'){recording=null;settingsUI();return}
+  if(e.key==='Backspace'||e.key==='Delete'){KEYS[id]='';recording=null;saveKeys();settingsUI();modeline();return msg(ACT[id][1]+' unbound')}
+  const c=comboOf(e);if(!c)return msg('Use ctrl or alt with a key (or an F-key)');
+  const clash=Object.keys(KEYS).find(k=>k!==id&&KEYS[k]===c);if(clash)KEYS[clash]='';
+  KEYS[id]=c;recording=null;saveKeys();settingsUI();modeline();msg(`${ACT[id][1]} → ${keyLabel(c)}${clash?` (removed it from "${ACT[clash][1]}")`:''}`);
+  const n=$('set').querySelector(`[data-key="${id}"]`);n&&n.focus()},true);
+$('set').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('set').hidden=true}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyS);
+new MutationObserver(()=>applyS()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ================= graph (d3-force, like Obsidian's) ================= */
+const G={cv:$('gc'),nodes:[],links:[],k:1,ox:0,oy:0,hover:null,sim:null,W:0,H:0,nb:new Map(),
+  resize(){const r=this.cv.getBoundingClientRect(),d=devicePixelRatio||1;this.W=r.width;this.H=r.height;this.cv.width=r.width*d;this.cv.height=r.height*d;this.draw()},
+  set(ns,ls){
+    const old=new Map(this.nodes.map(n=>[n.id,n]));
+    ns=ns.filter(n=>(S.ghost||!n.ghost));let ids=new Set(ns.map(n=>n.id));ls=ls.filter(l=>ids.has(l.a)&&ids.has(l.b));
+    if(!S.orph){const used=new Set();for(const l of ls){used.add(l.a);used.add(l.b)}ns=ns.filter(n=>used.has(n.id)||(cur&&n.id===cur.id))}
+    const deg=new Map();for(const l of ls){deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1)}
+    this.nodes=ns.map(n=>{const o=old.get(n.id);return{id:n.id,label:n.label,ghost:!!n.ghost,note:n.note,deg:deg.get(n.id)||0,x:o?o.x:(Math.random()-.5)*400,y:o?o.y:(Math.random()-.5)*400,vx:0,vy:0}});
+    this.links=ls.map(l=>({source:l.a,target:l.b}));
+    this.nb=new Map();for(const l of ls){for(const[a,b]of[[l.a,l.b],[l.b,l.a]]){if(!this.nb.has(a))this.nb.set(a,new Set());this.nb.get(a).add(b)}}
+    return old.size===0;
+  },
+  forces(reheat){
+    if(typeof d3==='undefined')return;
+    if(!this.sim){this.sim=d3.forceSimulation().stop().on('tick',()=>this.draw())}
+    const sim=this.sim;sim.nodes(this.nodes);
+    sim.force('link',d3.forceLink(this.links).id(d=>d.id).distance(S.ldist).strength(l=>S.lforce/Math.max(1,Math.min(l.source.deg,l.target.deg))))
+       .force('charge',d3.forceManyBody().strength(-S.repel*30).distanceMax(2000).theta(.9))
+       .force('x',d3.forceX(0).strength(S.center*.08)).force('y',d3.forceY(0).strength(S.center*.08))
+       .force('collide',d3.forceCollide(d=>this.r(d)+3));
+    if(reheat){sim.alpha(Math.max(sim.alpha(),.5));if(S.anim&&mode==='graph')sim.restart();else{sim.tick(150);this.draw()}}
+  },
+  rebuild(){const{nodes,links}=graphData();const fresh=this.set(nodes,links);if(typeof d3==='undefined'){this.draw();return}
+    this.forces(false);if(fresh){this.sim.alpha(1);this.sim.tick(Math.max(60,300-this.nodes.length/4|0));this.fit()}
+    this.sim.alpha(fresh?.3:.6);if(S.anim)this.sim.restart();else{this.sim.tick(120);this.draw()}},
+  fit(){if(!this.nodes.length||!this.W)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of this.nodes){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+    this.k=Math.min(1.6,Math.max(.05,Math.min(this.W/(x1-x0+120),this.H/(y1-y0+120))));this.ox=-(x0+x1)/2*this.k;this.oy=-(y0+y1)/2*this.k;this.draw()},
+  xy(p){return[this.W/2+this.ox+p.x*this.k,this.H/2+this.oy+p.y*this.k]},
+  r(p){return(3+Math.sqrt(p.deg)*1.7)*S.nsize},
+  at(x,y){let b=null,bd=1e9;for(const p of this.nodes){const[sx,sy]=this.xy(p),r=Math.max(4,this.r(p)*this.k)+5,d=(sx-x)**2+(sy-y)**2;if(d<r*r&&d<bd){bd=d;b=p}}return b},
+  draw(){
+    const c=this.cv.getContext('2d'),d=devicePixelRatio||1;if(!this.W||mode!=='graph')return;
+    const INK=css('--ink'),MU=css('--mute'),BG=css('--bg'),FA=css('--edge'),AC=css('--accent');
+    c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,this.W,this.H);
+    const h=this.hover,hn=h&&this.nb.get(h.id),cid=cur&&cur.id,lit=p=>!h||p===h||(hn&&hn.has(p.id));
+    c.lineWidth=Math.max(.3,S.lw*Math.min(1.2,this.k));
+    for(const l of this.links){const s=l.source,t=l.target;if(!s.x&&s.x!==0)continue;const on=h&&(s===h||t===h);
+      c.strokeStyle=on?AC:FA;c.globalAlpha=h&&!on?.25:1;const[a,b]=this.xy(s),[e,f]=this.xy(t);c.beginPath();c.moveTo(a,b);c.lineTo(e,f);c.stroke()}
+    for(const p of this.nodes){const[x,y]=this.xy(p),r=Math.max(1.6,this.r(p)*this.k);c.globalAlpha=lit(p)?1:.2;c.beginPath();c.arc(x,y,r,0,7);
+      if(p.ghost){c.fillStyle=BG;c.fill();c.strokeStyle=MU;c.lineWidth=1;c.stroke()}else{c.fillStyle=INK;c.fill()}
+      if(p.id===cid){c.fillStyle=AC;c.fill();c.beginPath();c.arc(x,y,r+4,0,7);c.strokeStyle=AC;c.lineWidth=1.2;c.stroke()}}
+    const fade=Math.min(1,Math.max(0,(this.k-S.fade)/.35+1));
+    c.font='12px "Fantasque NLK",monospace';c.textAlign='center';c.textBaseline='top';
+    for(const p of this.nodes){const near=h&&lit(p),a=near||p.id===cid?1:(h?0:fade);if(a<=.02)continue;
+      const[x,y]=this.xy(p);let t=p.label.length>28?p.label.slice(0,27)+'…':p.label;c.globalAlpha=a;c.fillStyle=p===h?INK:MU;c.fillText(t,x,y+Math.max(1.6,this.r(p)*this.k)+4)}
+    c.globalAlpha=1;
+    if(!this.nodes.length||typeof d3==='undefined'){c.fillStyle=MU;c.textBaseline='middle';c.fillText(typeof d3==='undefined'?'graph engine did not load — check your connection':'no notes',this.W/2,this.H/2)}
+  }
+};
+new ResizeObserver(()=>{if(mode==='graph')G.resize()}).observe(G.cv);
+{const cv=G.cv;let drag=null,pan=null,moved=false;const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.addEventListener('pointerdown',e=>{const[x,y]=pt(e);moved=false;cv.setPointerCapture(e.pointerId);const n=G.at(x,y);
+    if(n){drag=n;n.fx=n.x;n.fy=n.y}else pan={x,y,ox:G.ox,oy:G.oy}});
+  cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);
+    if(drag){moved=true;drag.fx=(x-G.W/2-G.ox)/G.k;drag.fy=(y-G.H/2-G.oy)/G.k;if(G.sim){G.sim.alphaTarget(.25);if(S.anim)G.sim.restart();else{drag.x=drag.fx;drag.y=drag.fy;G.draw()}}return}
+    if(pan){if(Math.abs(x-pan.x)+Math.abs(y-pan.y)>3)moved=true;G.ox=pan.ox+x-pan.x;G.oy=pan.oy+y-pan.y;G.draw();return}
+    const h=G.at(x,y);if(h!==G.hover){G.hover=h;cv.style.cursor=h?'pointer':'grab';G.draw()}});
+  cv.addEventListener('pointerup',()=>{if(drag){const n=drag;n.fx=n.fy=null;drag=null;G.sim&&G.sim.alphaTarget(0);if(!moved){mode='edit';n.ghost?goTo(n.label):open(n.note)}}pan=null});
+  cv.addEventListener('pointerleave',()=>{if(G.hover){G.hover=null;G.draw()}});
+  cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pt(e),k=Math.min(5,Math.max(.04,G.k*Math.exp(-e.deltaY*.0015))),r=k/G.k;G.ox=(G.ox-(x-G.W/2))*r+(x-G.W/2);G.oy=(G.oy-(y-G.H/2))*r+(y-G.H/2);G.k=k;G.draw()},{passive:false})}
+$('gSet').onclick=()=>settings();$('gFit').onclick=()=>G.fit();
+function graph(){
+  if(mode==='graph'){mode=P.mode||'edit';G.sim&&G.sim.stop();show();cur&&mode==='edit'&&edFocus();return}
+  if(cur)save(cur,true);mode='graph';show();
+  requestAnimationFrame(()=>{G.resize();G.rebuild()});
+}
+
+/* ================= keys & clicks ================= */
+window.addEventListener('mouseup',e=>{if(e.button===3||e.button===4){e.preventDefault();navGo(e.button===3?-1:1)}});
+window.addEventListener('mousedown',e=>{if(e.button===3||e.button===4)e.preventDefault()});
+document.addEventListener('keydown',e=>{
+  if(mbState||recording)return;
+  const done=()=>{e.preventDefault();e.stopPropagation()};
+  if(e.key==='Escape'){if(!$('set').hidden){$('set').hidden=true;done()}else if(mode==='graph'){graph();done()}return}
+  const c=comboOf(e);if(!c)return;const id=Object.keys(KEYS).find(k=>KEYS[k]===c);
+  if(id&&ACT[id]){done();ACT[id][2]()}
+},true);
+$('mlTree').onclick=()=>toggleTree();
+$('tree').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-collapse'))return toggleTree();
+  if(b.dataset.dir){const d=b.dataset.dir;openDirs.has(d)?openDirs.delete(d):openDirs.add(d);store.dirs=[...openDirs];persist();renderTree();return}
+  if(b.dataset.pdf)return openPdf(b.dataset.pdf);
+  const n=notes.find(x=>x.id===b.dataset.id);if(n){if(cur)await save(cur,true);mode=mode==='read'?'read':'edit';open(n)}});
+addEventListener('beforeunload',()=>{for(const n of notes)if(n.dirty)save(n,true)});
+
+
+/* ---- native bridge (Tauri): same shape as the Claude desktop API the app was written for ---- */
+function tauriDesk(){
+  const inv=(c,a)=>window.__TAURI__.core.invoke(c,a).catch(e=>{throw new Error(String(e&&e.message||e))});
+  const ok=v=>Promise.resolve(v);
+  return{
+    fs:{readFile:(p,enc)=>inv('fs_read',{path:p,encoding:enc||'utf8'}),writeFile:(p,d,enc)=>inv('fs_write',{path:p,data:d,encoding:enc||'utf8'}),
+      readdir:p=>inv('fs_readdir',{path:p}),stat:p=>inv('fs_stat',{path:p}),lstat:p=>inv('fs_stat',{path:p}),exists:p=>inv('fs_exists',{path:p}),
+      mkdir:p=>inv('fs_mkdir',{path:p}),rename:(a,b)=>inv('fs_rename',{from:a,to:b}),realpath:p=>inv('fs_realpath',{path:p})},
+    childProcess:{exec:(command,o={})=>inv('exec',{command,cwd:o.cwd||null,timeout:o.timeout||120000})},
+    shell:{trashItem:p=>inv('trash_item',{path:p}),showItemInFolder:p=>inv('show_in_folder',{path:p})},
+    os:{platform:()=>inv('platform'),homedir:()=>inv('home_dir')},
+    permissions:{state:()=>ok('granted'),request:()=>ok({}),manage:()=>ok()},
+    window:{setOptions:()=>ok({applied:'now'})},app:{dock:{setIcon:()=>ok({written:false})}},
+    install:{state:()=>ok('unavailable'),request:()=>ok('unavailable')},
+    pickFolder:start=>inv('pick_folder',{start}),openExternal:url=>inv('open_external',{url})
+  };
+}
+/* ================= start ================= */
+const SEED=[
+['welcome.md',`# welcome
+
+A small place for linked markdown notes. These three are samples; delete them whenever.
+
+- link with \`[[\`, e.g. [[keys]] or [[graph]]
+- a link to a note that doesn't exist yet, like [[ideas]], shows hollow in the graph. \`ctrl-enter\` on it creates it.
+- \`alt-x\` lists every command.
+- [ ] tick boxes like this one
+- paste an image with ctrl-v (desktop app) and it lands in \`attachments/\`
+
+\`\`\`python
+def hello(name: str) -> str:
+    # code blocks get colours
+    return f"hi {name}"
+\`\`\`
+
+#start`],
+['keys.md',`# keys
+
+| key | does |
+|---|---|
+| ctrl-k | search everything |
+| ctrl-p | find note |
+| alt-n | new note |
+| ctrl-e | read / edit |
+| ctrl-g | graph |
+| ctrl-enter | follow link at point |
+| alt-b | backlinks |
+| ctrl-b | sidebar |
+| alt-o | open folder |
+| ctrl-f | search in note |
+| alt-\\\\ | split right |
+| alt-- | split below |
+| alt-q | close pane / clear page |
+| alt-m | plain markdown with line numbers |
+| alt-arrows | move between panes |
+| alt-x | everything else |
+
+back to [[welcome]]`],
+['graph.md',`# graph
+
+\`ctrl-g\` shows every note and its links. Drag, scroll to zoom, click to open, \`esc\` to leave.
+
+Filled dots are notes, hollow ones are linked but unwritten. The ringed dot is the note you have open.
+
+see [[welcome]], [[keys]], [[ideas]]`]];
+
+buildEditor();activate(makePane());$('panes').appendChild(P.el);applyS();
+$('frame').classList.add('notree');
+open(null);
+(async()=>{
+  desk=window.__TAURI__?tauriDesk():(window.claude&&claude.use?await claude.use('desktop').catch(()=>null):null);
+  if(desk&&desk.fs){
+    document.documentElement.classList.add('desk');$('frame').classList.add('desk');document.body.classList.add('desk');
+    desk.os&&desk.os.platform().then(pl=>{if(pl!=='darwin')for(const el of [document.documentElement,document.body,$('frame')])el.classList.remove('desk')}).catch(()=>{});
+    desk.window.setOptions({titleBarStyle:'hiddenInset',dragHeight:28,backgroundColor:'#efeee8',width:1100,height:720,minWidth:520,minHeight:360}).catch(()=>{});
+    try{const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='#efeee8';x.fillRect(0,0,256,256);x.strokeStyle='#141414';x.lineWidth=7;
+      x.beginPath();x.moveTo(78,92);x.lineTo(178,74);x.lineTo(132,184);x.closePath();x.stroke();x.fillStyle='#141414';for(const[a,b,r]of[[78,92,22],[178,74,17],[132,184,27]]){x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+      desk.app.dock.setIcon(cv.toDataURL('image/png')).catch(()=>{})}catch(e){}
+    let st='prompt';try{st=await desk.permissions.state('full-access')}catch(e){}
+    if(store.root&&st==='granted')openRoot(store.root);else{open(null);msg(store.root?'Press enter on "reopen" to open your folder again':'Open a folder of markdown files: alt-o')}
+  }else{await useWeb();msg('alt-x for commands')}
+})();
+addEventListener('beforeunload',()=>{if(cur&&B&&B.kind==='fs'){store.curFs=cur.id;persist()}});
+}
+</script>
+</body>
+</html>
