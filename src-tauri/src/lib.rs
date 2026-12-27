@@ -215,6 +215,9 @@ fn run_cmd(command: String, cwd: Option<String>, timeout: Option<u64>) -> Result
     let mut cmd = {
         let mut c = Command::new("sh");
         c.arg("-c").arg(&command);
+        // apps started from Finder get a bare PATH: add the usual places git / gh live (Homebrew, Xcode tools)
+        let path = std::env::var("PATH").unwrap_or_default();
+        c.env("PATH", format!("/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:{}", path));
         c
     };
     if let Some(d) = cwd {

@@ -1379,7 +1379,7 @@ async function gitSetup(){
 }
 
 /* ================= settings ================= */
-const DEF={caret:'line',wlang:'中文',wfont:'楷体 Kaiti',uname:'',lang:'English',font:'Fantasque Sans Mono',mdfont:'Fantasque Sans Mono',codefont:'Fantasque Sans Mono',fw:400,mdfw:400,codefw:400,uifs:13,codefs:14,gitMaxMB:10,gitProxy:'http://127.0.0.1:7892',accent:'green',edmode:'live',gitAuto:true,gitPush:10,gitPull:60,theme:'light',grain:.11,fs:14,mw:84,save:.6,spell:false,orph:true,ghost:true,fade:1,nsize:1,lw:1,center:.5,repel:10,lforce:1,ldist:120,anim:true};
+const DEF={caret:'line',wlang:'中文',wfont:'楷体 Kaiti',uname:'',lang:'English',font:'Fantasque Sans Mono',mdfont:'Fantasque Sans Mono',codefont:'Fantasque Sans Mono',fw:400,mdfw:400,codefw:400,uifs:13,codefs:14,gitMaxMB:10,gitProxy:'',accent:'green',edmode:'live',gitAuto:true,gitPush:10,gitPull:60,theme:'light',grain:.11,fs:14,mw:84,save:.6,spell:false,orph:true,ghost:true,fade:1,nsize:1,lw:1,center:.5,repel:10,lforce:1,ldist:120,anim:true};
 const S=Object.assign({},DEF,store.set||{});
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
@@ -1508,15 +1508,18 @@ async function exportPdf(){if(!cur)return msg('Open a note first');try{save(cur,
   const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n'),links=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>`<link rel="stylesheet" href="${l.href}">`).join('');
   const R=document.documentElement,html=`<!doctype html><html data-font="1" style="${esc(R.getAttribute('style')||'')}"><head><meta charset="utf-8"><base href="${esc(location.href)}">${links}<style>${css}</style><title>${esc(base(n.path))}</title></head><body><div id="printOut" class="prev" style="${esc(box.getAttribute('style')||'')}">${box.innerHTML}</div></body></html>`;
   box.innerHTML='';
-  try{const sh=(c,o)=>desk.childProcess.exec(c,o||{timeout:120000});
-    const home=((await sh('echo %USERPROFILE%')).stdout||'').trim().replace(/\\/g,'/');if(!home||home.includes('%'))throw new Error('could not find your user folder');
-    const dir=home+'/Downloads',name=base(n.path).replace(/[\\/:*?"<>|]/g,'_'),tmp=dir+'/.notes-export.html',out=dir+'/'+name+'.pdf',w=p=>p.replace(/\//g,'\\');
+  try{const sh=(c,o)=>desk.childProcess.exec(c,o||{timeout:120000}),mac=/Mac/i.test(navigator.platform||navigator.userAgent),win=!mac&&/Win/i.test(navigator.platform||navigator.userAgent);
+    let home='';try{home=desk.os&&desk.os.homedir?String(await desk.os.homedir()):''}catch(e){}
+    if(!home)home=((await sh(win?'echo %USERPROFILE%':'echo $HOME')).stdout||'').trim();home=home.replace(/\\/g,'/');if(!home||/[%$]/.test(home))throw new Error('could not find your user folder');
+    const dir=home+'/Downloads',name=base(n.path).replace(/[\\/:*?"<>|]/g,'_'),tmp=dir+'/.notes-export.html',out=dir+'/'+name+'.pdf',w=p=>win?p.replace(/\//g,'\\'):p;
     await desk.fs.mkdir(dir,{recursive:true});await desk.fs.writeFile(tmp,html,'utf8');
-    let exe=null;for(const c of ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'])
-      if(await desk.fs.exists(c).catch(()=>false)){exe=c;break}
-    if(!exe)throw new Error('Microsoft Edge (or Chrome) was not found');
+    const C=win?['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe']
+      :mac?['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/Applications/Brave Browser.app/Contents/MacOS/Brave Browser','/Applications/Chromium.app/Contents/MacOS/Chromium',home+'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+      :['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/microsoft-edge'];
+    let exe=null;for(const c of C)if(await desk.fs.exists(c).catch(()=>false)){exe=c;break}
+    if(!exe){desk.shell.trashItem(w(tmp)).catch(()=>{});throw new Error(mac?'needs Google Chrome or Microsoft Edge installed':'Microsoft Edge (or Chrome) was not found')}
     try{await desk.shell.trashItem(w(out))}catch(e){}
-    const r=await sh(`"${w(exe)}" --headless=new --disable-gpu --no-first-run --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=10000 --print-to-pdf="${w(out)}" "file:///${encodeURI(tmp)}"`);
+    const r=await sh(`"${w(exe)}" --headless=new --disable-gpu --no-first-run --no-pdf-header-footer --run-all-compositor-stages-before-draw --virtual-time-budget=10000 --print-to-pdf="${w(out)}" "file://${tmp.startsWith('/')?'':'/'}${encodeURI(tmp)}"`);
     desk.shell.trashItem(w(tmp)).catch(()=>{});
     if(!(await desk.fs.exists(out).catch(()=>false)))throw new Error(((r.stderr||'').trim().split('\n').pop())||'no PDF was written');
     msg('Saved PDF: Downloads/'+name+'.pdf');desk.shell.showItemInFolder(w(out)).catch(()=>{})

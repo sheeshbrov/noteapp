@@ -1,6 +1,6 @@
 # 笔记 · notes
 
-**A small, fast, keyboard-driven Markdown notes app for Windows.**
+**A small, fast, keyboard-driven Markdown notes app for Windows and Mac.**
 Obsidian-style live preview and `[[links]]`, a Doom Emacs feel, LaTeX maths, graphs you write in plain text, and automatic GitHub sync, all in a ~5 MB app.
 
 ![A calculus note with maths, a callout and a graph](docs/editor.png)
@@ -24,7 +24,7 @@ Most notes apps are either heavy (Obsidian ≈ 300–400 MB) or plain. 笔记 si
 - Paste images straight in (they're saved to `attachments/`), view PDFs, embed files with `![[file]]`
 - Code files (`.c`, `.py`, `.js`, `.java`, `.rs`, …) open with syntax colours, line numbers and vim-style `~` lines
 - Styled blocks: `<div style="font-family: Georgia; font-size: 18px">…</div>` works, filtered so it stays safe
-- Export any note to a real PDF with selectable text
+- Export any note to a real PDF with selectable text (uses Microsoft Edge on Windows; on a Mac, Google Chrome or Edge needs to be installed)
 
 **Look**
 - 11 themes: light, dark, gruvbox and gruvbox-dark, dracula, doom-dracula, doom-one, doom-one-light, catppuccin mocha and latte, or follow the system
@@ -53,13 +53,28 @@ Most notes apps are either heavy (Obsidian ≈ 300–400 MB) or plain. 笔记 si
 
 ## Install
 
-1. Go to [**Releases**](../../releases/latest) and download `notes_x.y.z_x64-setup.exe`.
-2. Run it. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The app isn't code-signed, which is normal for small open projects.
-3. Open the app, press **alt-o** and choose your notes folder. You can use an existing Obsidian vault.
+Go to [**Releases**](../../releases/latest) and download the file for your computer.
 
-Prefer no installer? Download `notes.exe` from the same release and run it directly.
+### Windows
 
-Requires Windows 10 or 11, which already include WebView2.
+1. Download `notes_x.y.z_x64-setup.exe` and run it.
+2. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The app isn't code-signed, which is normal for small open projects.
+
+Prefer no installer? Download `notes.exe` instead and run it directly. Works on Windows 10 and 11.
+
+### Mac
+
+1. Download `notes_x.y.z_universal.dmg`, open it, and drag **notes** into **Applications**. One download works on both Apple Silicon (M1–M4) and Intel Macs.
+2. The first time you open it, macOS says it *"can't be opened because it is from an unidentified developer"*, because the app isn't signed with a paid Apple developer account. **Right-click** (or control-click) the app in Applications, choose **Open**, then **Open** again. After that it opens normally.
+   - On newer macOS versions, if there is no Open button: go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to notes.
+
+Works on macOS 10.15 (Catalina) and newer.
+
+### Then
+
+Open the app, press **alt-o** and choose your notes folder. You can use an existing Obsidian vault.
+
+> On a Mac, the shortcuts use the **Option** key wherever this page says **alt**, and **Control** where it says **ctrl**.
 
 ## Writing graphs
 
@@ -118,14 +133,16 @@ You can rebind all of these in **settings → keys**.
 
 ## Sync your vault with GitHub
 
-1. Install [Git](https://git-scm.com/) and sign in to GitHub once, for example with the [GitHub CLI](https://cli.github.com/) (`gh auth login`).
+1. Install Git and sign in to GitHub once, for example with the [GitHub CLI](https://cli.github.com/) (`gh auth login`).
+   - **Windows:** install [Git](https://git-scm.com/).
+   - **Mac:** run `xcode-select --install` in Terminal, or `brew install git gh` if you use Homebrew.
 2. Open your notes folder in the app, press **alt-x** and run **git: set up GitHub sync**.
 
 The app creates a private repo for your notes (or connects to one you give it), then saves, commits and pushes in the background and pulls changes from your other devices. Files over 10 MB are left out automatically. If you use a proxy, set it with **git: set proxy**.
 
 ## Build it yourself
 
-The Windows build runs on GitHub Actions. Every push to `main` produces the installer, which you can download from the run's **Artifacts**.
+The Windows and Mac builds run on GitHub Actions. Every push to `main` produces both, which you can download from the run's **Artifacts** (`notes-windows`, `notes-macos`). Pushing a tag such as `v0.2.0` also publishes them as a release.
 
 | path | what's in it |
 |---|---|
@@ -133,9 +150,9 @@ The Windows build runs on GitHub Actions. Every push to `main` produces the inst
 | `dist/` | the app prepared for the desktop build: run `python tools/make_dist.py web` |
 | `vendor/` | libraries bundled so the app works offline (marked, KaTeX, d3, DOMPurify, highlight.js, pdf.js) |
 | `src-tauri/` | the native side in Rust (Tauri 2): files, git, recycle bin, folder picker |
-| `.github/workflows/build.yml` | the Windows build |
+| `.github/workflows/build.yml` | the Windows and Mac builds |
 
-To build locally you need [Rust](https://rustup.rs/) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/). Then:
+To build locally you need [Rust](https://rustup.rs/) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system. Then:
 
 ```sh
 python tools/make_dist.py web
