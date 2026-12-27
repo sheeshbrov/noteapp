@@ -1,0 +1,2 @@
+# noteapp
+A better obsidian
